@@ -95,7 +95,21 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .frm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .frm label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .frm .w{grid-column:1/-1}
-.frm input,.frm select{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;color:var(--ink)}
+.frm input,.frm select,.frm textarea{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;color:var(--ink)}
+.frm textarea{padding:10px;min-height:88px;resize:vertical}
+.frm h3{grid-column:1/-1;margin:8px 0 0}
+.mk{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 44px;gap:8px;align-items:end}
+.mk button{padding:0;font-size:20px}
+.sight{display:inline-block;margin-top:6px;background:var(--gold);color:#111;border-radius:8px;padding:2px 10px;font-weight:600;font-size:15px}
+.bows{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-bottom:14px}
+.bow{background:var(--card);border-radius:14px;padding:16px;display:grid;gap:8px;align-content:start}
+.bow h3{margin:0;font:700 26px/1.05 var(--cond)}
+.bow p{margin:0;color:var(--mute);font-size:15px}
+.bow dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:0;font-size:15px}
+.bow dt{color:var(--mute)}.bow dd{margin:0;overflow-wrap:anywhere}
+.bow .st{display:flex;gap:18px}.bow .st b{display:block;font:700 30px/1 var(--cond)}.bow .st span{font-size:13px;color:var(--mute)}
+.marks{display:flex;flex-wrap:wrap;gap:6px}.marks span{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:14px}
+.bow button{justify-self:start}
 .pres{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .pres button{min-height:40px;font-size:15px}
 .dact{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
@@ -106,7 +120,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 </head>
 <body>
 <header class="pad"><div class="in">
-  <div><h1 id="rname">Schießzettel</h1><p id="rmeta">&nbsp;</p></div>
+  <div><h1 id="rname">Schießzettel</h1><p id="rmeta">&nbsp;</p><span class="sight" id="sight" hidden></span></div>
   <div class="tot"><b id="total">0</b><span id="maxs">Ringe</span></div>
 </div></header>
 
@@ -140,6 +154,12 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   </div>
 </div></section>
 
+<section class="band pad"><div class="in">
+  <h2>Meine Bögen</h2>
+  <div class="bows" id="bows"></div>
+  <div class="row"><button id="addBow" class="pri" type="button">Bogen hinzufügen</button></div>
+</div></section>
+
 <footer class="band pad"><div class="in">
   <h2>Meine Runden</h2>
   <div class="row">
@@ -154,7 +174,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <button id="res" type="button">Sicherung laden</button>
     <input id="resF" type="file" accept=".json,application/json" hidden>
   </div>
-  <p id="sync">Alle Runden sind nur auf diesem iPhone gespeichert. Speichere ab und zu eine Sicherung in „Dateien“ oder iCloud.</p>
+  <p id="sync">Alle Runden und Bögen sind nur auf diesem iPhone gespeichert. Speichere ab und zu eine Sicherung in „Dateien“ oder iCloud.</p>
 </div></footer>
 
 <dialog id="dlg">
@@ -165,11 +185,39 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <label class="w">Name<input id="fName" type="text" maxlength="60" autocomplete="off"></label>
       <label>Datum<input id="fDate" type="date"></label>
       <label>Entfernung (m)<input id="fDist" type="number" inputmode="numeric" min="1" max="150"></label>
+      <label class="w">Bogen<select id="fBow"></select></label>
       <label class="w">Auflage<select id="fFace"></select></label>
       <label>Pfeile pro Passe<select id="fPer"><option>3</option><option>6</option></select></label>
       <label>Anzahl Passen<input id="fEnds" type="number" inputmode="numeric" min="1" max="60"></label>
     </div>
     <div class="dact"><button type="button" id="dCancel">Abbrechen</button><button type="submit" class="pri" id="dOk">Starten</button></div>
+  </form>
+</dialog>
+<dialog id="bdlg">
+  <form id="bfrm" method="dialog">
+    <h2 id="btitle">Bogen hinzufügen</h2>
+    <div class="frm">
+      <label class="w">Name<input id="bName" type="text" maxlength="60" autocomplete="off" placeholder="z. B. Mein Recurve"></label>
+      <label>Bogenart<select id="bType"><option>Recurve</option><option>Compound</option><option>Blankbogen</option><option>Langbogen</option><option>Jagdbogen</option><option>Reiterbogen</option><option>Sonstiger</option></select></label>
+      <label>Zuggewicht (lbs)<input id="bLbs" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label>Auszugslänge (Zoll)<input id="bDraw" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label>Standhöhe<input id="bBrace" type="text" autocomplete="off" placeholder="z. B. 22 cm"></label>
+      <label>Tiller oben / unten<input id="bTiller" type="text" autocomplete="off" placeholder="z. B. 18 / 15 mm"></label>
+      <label>Nockpunkt<input id="bNock" type="text" autocomplete="off" placeholder="z. B. 10 mm über 90°"></label>
+      <label class="w">Mittelteil / Wurfarme<input id="bParts" type="text" autocomplete="off"></label>
+      <label class="w">Sehne<input id="bString" type="text" autocomplete="off" placeholder="Material, Stränge, Länge"></label>
+      <h3>Pfeile</h3>
+      <label class="w">Modell<input id="aModel" type="text" autocomplete="off"></label>
+      <label>Spine<input id="aSpine" type="text" autocomplete="off"></label>
+      <label>Länge (Zoll)<input id="aLen" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label>Spitzengewicht (grain)<input id="aTip" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label>Anzahl<input id="aCount" type="text" inputmode="numeric" autocomplete="off"></label>
+      <h3>Visiermarken</h3>
+      <div class="w" id="bMarks" style="display:grid;gap:8px"></div>
+      <div class="w"><button type="button" id="addMark">+ Visiermarke</button></div>
+      <label class="w">Notizen<textarea id="bNotes" maxlength="2000"></textarea></label>
+    </div>
+    <div class="dact"><button type="button" id="bDel" class="del">Löschen</button><span style="flex:1"></span><button type="button" id="bCancel">Abbrechen</button><button type="submit" class="pri">Speichern</button></div>
   </form>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -201,15 +249,29 @@ const num=(n,d)=>n.toFixed(d).replace('.',',');
 const colorOf=v=>v>=9?'#ffe552':v>=7?'#e5302b':v>=5?'#18a8df':v>=3?'#151515':'#fafafa';
 const lineOf=v=>(v===3||v===4)?'#e8e8e8':'#222';
 
-let rounds=[],curId=null,R=null,st={e:0,sel:null},hist=[];
-let DB=null,base='';
+let rounds=[],bows=[],curId=null,R=null,st={e:0,sel:null},hist=[];
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 function newRound(o,blank){
   const ends=Math.max(1,Math.min(60,+o.ends||10));
-  return {id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+  return {id:uid('r'),
     name:o.name||'Training',date:o.date||today(),dist:+o.dist||18,face:FACES[o.face]?o.face:'40',
-    per:+o.per===6?6:3,ends,arrows:Array.from({length:ends},()=>[]),updated:Date.now(),blank:!!blank};
+    per:+o.per===6?6:3,ends,bow:o.bow||'',arrows:Array.from({length:ends},()=>[]),updated:Date.now(),blank:!!blank};
 }
+const bowOf=r=>bows.find(b=>b.id===r.bow);
+const pnum=s=>{const n=parseFloat(String(s).replace(',','.'));return isFinite(n)?n:null};
+/* Visiermarke für eine Entfernung: genau, sonst zwischen zwei Marken geschätzt */
+function sightFor(b,dist){
+  const ms=(b&&b.marks||[]).filter(m=>m.d>0&&String(m.v).trim()).sort((p,q)=>p.d-q.d);
+  if(!ms.length)return null;
+  const ex=ms.find(m=>m.d===dist);if(ex)return {v:ex.v,est:false};
+  let lo=null,hi=null;
+  for(const m of ms){if(m.d<dist)lo=m;else if(m.d>dist&&!hi)hi=m}
+  if(lo&&hi){const a=pnum(lo.v),c=pnum(hi.v);
+    if(a!==null&&c!==null){const v=a+(c-a)*(dist-lo.d)/(hi.d-lo.d);return {v:num(v,Math.max(dec(lo.v),dec(hi.v),1)),est:true,from:lo.d+' und '+hi.d+' m'}}}
+  return null;
+}
+const dec=s=>{const m=String(s).match(/[.,](\d+)/);return m?m[1].length:0};
 function fix(r){
   if(!Array.isArray(r.arrows))r.arrows=[];
   while(r.arrows.length<r.ends)r.arrows.push([]);
@@ -218,8 +280,8 @@ function fix(r){
   if(!FACES[r.face])r.face='40';
   return r;
 }
-function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&Array.isArray(o.rounds)){rounds=o.rounds.map(fix);curId=o.cur}}catch(e){}}
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify({rounds,cur:curId}))}catch(e){}}
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&Array.isArray(o.rounds)){rounds=o.rounds.map(fix);curId=o.cur}if(o&&Array.isArray(o.bows))bows=o.bows}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({rounds,bows,cur:curId}))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}}
 
 const firstOpen=()=>{const i=R.arrows.findIndex(a=>a.length<R.per);return i<0?R.ends-1:i};
 const endSum=a=>a.reduce((s,x)=>s+val(x.v),0);
@@ -273,7 +335,11 @@ function drawSlots(){
 }
 function drawHead(){
   $('rname').textContent=R.name;
-  $('rmeta').textContent=`${fmtDate(R.date)} · ${R.dist} m · ${FACES[R.face].l} · ${R.ends}×${R.per} Pfeile`;
+  const b=bowOf(R);
+  $('rmeta').textContent=`${fmtDate(R.date)} · ${R.dist} m · ${FACES[R.face].l} · ${R.ends}×${R.per} Pfeile`+(b?' · '+b.name:'');
+  const sg=sightFor(b,R.dist);
+  $('sight').hidden=!sg;
+  if(sg)$('sight').textContent=sg.est?`Visier ${R.dist} m: ≈ ${sg.v} (geschätzt aus ${sg.from})`:`Visier ${R.dist} m: ${sg.v}`;
   $('total').textContent=totalOf(R);
   $('maxs').textContent=`von ${R.ends*R.per*10} Ringen`;
 }
@@ -315,19 +381,37 @@ function drawStats(){
 function drawList(){
   const rs=[...rounds].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.updated-a.updated);
   $('list').innerHTML=rs.map(r=>{
-    const n=r.arrows.flat().length,t=totalOf(r);
-    return `<li class="${r.id===curId?'now':''}"><button type="button" class="open" data-id="${esc(r.id)}"><span>${esc(r.name)}</span><b>${t}</b><small>${fmtDate(r.date)} · ${esc(r.dist)} m · ${n?num(t/n,2)+' Ø':'noch leer'} · ${n}/${r.ends*r.per} Pfeile</small></button>
+    const n=r.arrows.flat().length,t=totalOf(r),b=bowOf(r);
+    return `<li class="${r.id===curId?'now':''}"><button type="button" class="open" data-id="${esc(r.id)}"><span>${esc(r.name)}</span><b>${t}</b><small>${fmtDate(r.date)} · ${esc(r.dist)} m${b?' · '+esc(b.name):''} · ${n?num(t/n,2)+' Ø':'noch leer'} · ${n}/${r.ends*r.per} Pfeile</small></button>
       <button type="button" class="del" data-del="${esc(r.id)}" aria-label="Runde löschen">Löschen</button></li>`;
   }).join('');
 }
-function render(){drawHead();drawTarget();drawKeys();drawSlots();drawTable();drawStats();drawList()}
+function drawBows(){
+  if(!bows.length){$('bows').innerHTML='<p class="empty">Noch kein Bogen gespeichert. Lege deinen Bogen an – mit Zuggewicht, Pfeilen und Visiermarken. Danach kannst du jede Runde einem Bogen zuordnen.</p>';return}
+  $('bows').innerHTML=bows.map(b=>{
+    const rs=rounds.filter(r=>r.bow===b.id),A=rs.flatMap(r=>r.arrows.flat()),t=A.reduce((s,x)=>s+val(x.v),0);
+    const rows=[
+      ['Zuggewicht',b.lbs?b.lbs+' lbs':''],['Auszug',b.draw?b.draw+'″':''],['Standhöhe',b.brace],['Tiller',b.tiller],['Nockpunkt',b.nock],
+      ['Teile',b.parts],['Sehne',b.string],
+      ['Pfeile',[b.aModel,b.aSpine&&'Spine '+b.aSpine,b.aLen&&b.aLen+'″',b.aTip&&b.aTip+' gr',b.aCount&&b.aCount+' Stück'].filter(Boolean).join(' · ')],
+      ['Notizen',b.notes]
+    ].filter(x=>x[1]);
+    const ms=(b.marks||[]).filter(m=>m.d>0).sort((p,q)=>p.d-q.d);
+    return `<article class="bow"><h3>${esc(b.name)}</h3><p>${esc(b.type)}</p>
+      <div class="st"><div><b>${rs.length}</b><span>Runden</span></div><div><b>${A.length?num(t/A.length,2):'–'}</b><span>Ø pro Pfeil</span></div><div><b>${A.length}</b><span>Pfeile</span></div></div>
+      ${rows.length?`<dl>${rows.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`:''}
+      ${ms.length?`<div class="marks">${ms.map(m=>`<span>${esc(m.d)} m: <b>${esc(m.v)}</b></span>`).join('')}</div>`:''}
+      <button type="button" data-bow="${esc(b.id)}">Bearbeiten</button></article>`;
+  }).join('');
+}
+function render(){drawHead();drawTarget();drawKeys();drawSlots();drawTable();drawStats();drawBows();drawList()}
 
 let toastT=0;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),1800)}
 
 /* ---------- saving ---------- */
-const pack=r=>({id:r.id,name:r.name,date:r.date,dist:r.dist,face:r.face,per:r.per,ends:r.ends,updated:r.updated,arrows:JSON.stringify(r.arrows)});
-const unpack=d=>{let a=[];try{a=JSON.parse(d.arrows||'[]')}catch(e){}return fix({id:d.id,name:d.name,date:d.date,dist:d.dist,face:d.face,per:d.per,ends:d.ends,updated:d.updated||0,arrows:a,blank:false})};
+const pack=r=>({id:r.id,name:r.name,date:r.date,dist:r.dist,face:r.face,per:r.per,ends:r.ends,bow:r.bow||'',updated:r.updated,arrows:JSON.stringify(r.arrows)});
+const unpack=d=>{let a=[];try{a=JSON.parse(d.arrows||'[]')}catch(e){}return fix({id:d.id,name:d.name,date:d.date,dist:d.dist,face:d.face,per:d.per,ends:d.ends,bow:d.bow||'',updated:d.updated||0,arrows:a,blank:false})};
 function changed(){R.updated=Date.now();R.blank=false;lsSave();render()}
 
 /* ---------- scoring ---------- */
@@ -387,7 +471,6 @@ $('list').addEventListener('click',ev=>{
   if(armed!==id){armed=id;document.querySelectorAll('.del').forEach(b=>{b.classList.remove('arm');b.textContent='Löschen'});d.classList.add('arm');d.textContent='Wirklich?';clearTimeout(armT);armT=setTimeout(()=>{armed=null;drawList()},3000);return}
   armed=null;
   rounds=rounds.filter(r=>r.id!==id);
-  if(DB){DB.doc(base+'/'+id).delete().catch(()=>{})}
   if(!rounds.length)rounds.push(newRound(PRESETS[0],true));
   if(curId===id)select(rounds[0].id);
   lsSave();render();toast('Runde gelöscht');
@@ -400,13 +483,17 @@ $('pres').addEventListener('click',ev=>{const b=ev.target.closest('[data-p]');if
 function fill(o,keepDate){
   $('fName').value=o.name;$('fDist').value=o.dist;$('fFace').value=o.face;$('fPer').value=String(o.per);$('fEnds').value=o.ends;
   if(!keepDate)$('fDate').value=o.date||today();
+  if(o.bow!==undefined)$('fBow').value=bows.some(b=>b.id===o.bow)?o.bow:'';
 }
 function openDlg(m){
   mode=m;
+  $('fBow').innerHTML='<option value="">– kein Bogen –</option>'+bows.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+  $('fBow').closest('label').hidden=!bows.length;
+  if(m==='new'){$('fBow').value=bows.some(b=>b.id===R.bow)?R.bow:(bows.length===1?bows[0].id:'')}
   $('dtitle').textContent=m==='new'?'Neue Runde':'Runde bearbeiten';
   $('dOk').textContent=m==='new'?'Starten':'Speichern';
   $('pres').hidden=m!=='new';
-  if(m==='new'){fill({...PRESETS.find(p=>p.face===R.face&&p.per===R.per)||PRESETS[0],dist:R.dist,date:today()})}
+  if(m==='new'){fill({...(PRESETS.find(p=>p.face===R.face&&p.per===R.per)||PRESETS[0]),dist:R.dist,date:today()})}
   else fill(R);
   try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}
 }
@@ -415,13 +502,13 @@ $('edit').addEventListener('click',()=>openDlg('edit'));
 $('dCancel').addEventListener('click',()=>$('dlg').close());
 $('frm').addEventListener('submit',ev=>{
   ev.preventDefault();
-  const o={name:$('fName').value.trim()||'Training',date:$('fDate').value||today(),dist:+$('fDist').value||18,face:$('fFace').value,per:+$('fPer').value,ends:+$('fEnds').value||10};
+  const o={name:$('fName').value.trim()||'Training',date:$('fDate').value||today(),dist:+$('fDist').value||18,face:$('fFace').value,per:+$('fPer').value,ends:+$('fEnds').value||10,bow:$('fBow').value};
   if(mode==='new'){
     rounds=rounds.filter(r=>!(r.blank&&!r.arrows.flat().length));
     const r=newRound(o,false);rounds.push(r);select(r.id);
   }else{
     const oldMin=FACES[R.face].min;
-    Object.assign(R,{name:o.name,date:o.date,dist:o.dist,face:FACES[o.face]?o.face:R.face,per:o.per===6?6:3,ends:Math.max(1,Math.min(60,o.ends))});
+    Object.assign(R,{name:o.name,date:o.date,dist:o.dist,bow:o.bow,face:FACES[o.face]?o.face:R.face,per:o.per===6?6:3,ends:Math.max(1,Math.min(60,o.ends))});
     fix(R);
     const nm=FACES[R.face].min;
     if(nm>oldMin)R.arrows.forEach(a=>a.forEach(x=>{if(x.v!=='X'&&x.v!=='M'&&+x.v<nm)x.v='M'}));
@@ -432,11 +519,56 @@ $('frm').addEventListener('submit',ev=>{
 
 $('copy').addEventListener('click',async()=>{
   let run=0;
-  const lines=[`${R.name} – ${fmtDate(R.date)} – ${R.dist} m – ${FACES[R.face].l}`];
+  const b=bowOf(R);
+  const lines=[`${R.name} – ${fmtDate(R.date)} – ${R.dist} m – ${FACES[R.face].l}`+(b?` – ${b.name}`:'')];
   R.arrows.forEach((a,i)=>{if(!a.length)return;const s=endSum(a);run+=s;lines.push(`Passe ${i+1}: ${a.map(x=>x.v).join(' ')} = ${s} (${run})`)});
   const A=all();
   lines.push(`Gesamt: ${totalOf(R)} von ${R.ends*R.per*10} · Ø ${A.length?num(totalOf(R)/A.length,2):'–'} · 10er+X: ${A.filter(x=>x.v==='X'||x.v==='10').length} · X: ${A.filter(x=>x.v==='X').length}`);
   try{await navigator.clipboard.writeText(lines.join('\n'));toast('Ergebnis kopiert')}catch(e){toast('Kopieren nicht erlaubt')}
+});
+
+/* ---------- Bögen ---------- */
+const BF={name:'bName',type:'bType',lbs:'bLbs',draw:'bDraw',brace:'bBrace',tiller:'bTiller',nock:'bNock',parts:'bParts',string:'bString',
+  aModel:'aModel',aSpine:'aSpine',aLen:'aLen',aTip:'aTip',aCount:'aCount',notes:'bNotes'};
+let editBow=null,bArm=false;
+function markRow(m){
+  const d=document.createElement('div');d.className='mk';
+  d.innerHTML=`<label>Entfernung (m)<input type="number" inputmode="numeric" min="1" max="150" class="mD"></label><label>Visiermarke<input type="text" inputmode="decimal" autocomplete="off" class="mV" placeholder="z. B. 5,4"></label><button type="button" class="mX" aria-label="Visiermarke entfernen">×</button>`;
+  d.querySelector('.mD').value=m&&m.d?m.d:'';d.querySelector('.mV').value=m?m.v||'':'';
+  $('bMarks').appendChild(d);return d;
+}
+function openBow(id){
+  editBow=bows.find(b=>b.id===id)||null;bArm=false;
+  const b=editBow||{type:'Recurve',marks:[]};
+  $('btitle').textContent=editBow?'Bogen bearbeiten':'Bogen hinzufügen';
+  for(const k in BF)$(BF[k]).value=b[k]||(k==='type'?'Recurve':'');
+  $('bMarks').innerHTML='';
+  const ms=(b.marks||[]).slice().sort((p,q)=>p.d-q.d);
+  (ms.length?ms:[{d:18,v:''}]).forEach(markRow);
+  $('bDel').hidden=!editBow;$('bDel').textContent='Löschen';$('bDel').classList.remove('arm');
+  try{$('bdlg').showModal()}catch(e){$('bdlg').setAttribute('open','')}
+}
+$('addBow').addEventListener('click',()=>openBow(null));
+$('bows').addEventListener('click',ev=>{const b=ev.target.closest('[data-bow]');if(b)openBow(b.dataset.bow)});
+$('addMark').addEventListener('click',()=>markRow(null).querySelector('.mD').focus());
+$('bMarks').addEventListener('click',ev=>{const x=ev.target.closest('.mX');if(x)x.closest('.mk').remove()});
+$('bCancel').addEventListener('click',()=>$('bdlg').close());
+$('bDel').addEventListener('click',()=>{
+  if(!editBow)return;
+  if(!bArm){bArm=true;$('bDel').textContent='Wirklich löschen?';$('bDel').classList.add('arm');return}
+  const id=editBow.id;bows=bows.filter(b=>b.id!==id);
+  rounds.forEach(r=>{if(r.bow===id){r.bow='';r.updated=Date.now()}});
+  $('bdlg').close();lsSave();render();toast('Bogen gelöscht – die Runden bleiben erhalten');
+});
+$('bfrm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const o={};for(const k in BF)o[k]=$(BF[k]).value.trim();
+  if(!o.name){$('bName').focus();toast('Bitte einen Namen eingeben');return}
+  o.marks=[...$('bMarks').querySelectorAll('.mk')].map(r=>({d:+r.querySelector('.mD').value||0,v:r.querySelector('.mV').value.trim()})).filter(m=>m.d>0&&m.v).sort((p,q)=>p.d-q.d);
+  o.updated=Date.now();
+  if(editBow)Object.assign(editBow,o);
+  else{const b={id:uid('b'),...o};bows.push(b);if(!R.bow&&bows.length===1){R.bow=b.id;R.updated=Date.now()}}
+  $('bdlg').close();lsSave();render();toast(editBow?'Bogen gespeichert':'Bogen angelegt');
 });
 
 /* ---------- start ---------- */
@@ -447,7 +579,7 @@ render();
 
 /* ---------- Sicherung ---------- */
 $('bak').addEventListener('click',async()=>{
-  const data=JSON.stringify({app:'schiesszettel',v:1,saved:Date.now(),rounds:rounds.filter(r=>!r.blank).map(pack)},null,1);
+  const data=JSON.stringify({app:'schiesszettel',v:2,saved:Date.now(),bows,rounds:rounds.filter(r=>!r.blank).map(pack)},null,1);
   const name='Schiesszettel-Sicherung-'+today()+'.json';
   const file=new File([data],name,{type:'application/json'});
   try{
@@ -465,10 +597,13 @@ $('resF').addEventListener('change',async ev=>{
     const byId=new Map(rounds.filter(r=>!r.blank).map(r=>[r.id,r]));
     let n=0;
     for(const d of o.rounds){const r=unpack(d);if(!r.id)continue;const l=byId.get(r.id);if(!l||r.updated>l.updated){byId.set(r.id,r);n++}}
-    if(!byId.size){toast('Keine Runden in der Datei');return}
-    rounds=[...byId.values()];
+    const bById=new Map(bows.map(b=>[b.id,b]));let nb=0;
+    for(const b of (Array.isArray(o.bows)?o.bows:[])){if(!b||!b.id||!b.name)continue;const l=bById.get(b.id);if(!l||(b.updated||0)>(l.updated||0)){bById.set(b.id,{...b,marks:Array.isArray(b.marks)?b.marks:[]});nb++}}
+    bows=[...bById.values()];
+    if(!byId.size&&!nb){toast('Keine Daten in der Datei');return}
+    if(byId.size)rounds=[...byId.values()];
     if(!rounds.find(r=>r.id===curId))select([...rounds].sort((a,b)=>b.updated-a.updated)[0].id);else select(curId);
-    lsSave();render();toast(n+' Runden wiederhergestellt');
+    lsSave();render();toast(n+' Runden und '+nb+' Bögen wiederhergestellt');
   }catch(e){toast('Das ist keine gültige Sicherung')}
 });
 
