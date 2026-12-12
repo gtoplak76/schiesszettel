@@ -98,7 +98,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .frm input,.frm select,.frm textarea{font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;color:var(--ink)}
 .frm textarea{padding:10px;min-height:88px;resize:vertical}
 .frm h3{grid-column:1/-1;margin:8px 0 0}
-.mk{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 44px;gap:8px;align-items:end}
+.mk{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px}
 .mk button{padding:0;font-size:20px}
 .sight{display:inline-block;margin-top:6px;background:var(--gold);color:#111;border-radius:8px;padding:2px 10px;font-weight:600;font-size:15px}
 .bows{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-bottom:14px}
@@ -212,9 +212,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <label>Länge (Zoll)<input id="aLen" type="text" inputmode="decimal" autocomplete="off"></label>
       <label>Spitzengewicht (grain)<input id="aTip" type="text" inputmode="decimal" autocomplete="off"></label>
       <label>Anzahl<input id="aCount" type="text" inputmode="numeric" autocomplete="off"></label>
-      <h3>Visiermarken</h3>
+      <h3>Visiereinstellungen</h3>
       <div class="w" id="bMarks" style="display:grid;gap:8px"></div>
-      <div class="w"><button type="button" id="addMark">+ Visiermarke</button></div>
+      <div class="w"><button type="button" id="addMark">+ Entfernung hinzufügen</button></div>
       <label class="w">Notizen<textarea id="bNotes" maxlength="2000"></textarea></label>
     </div>
     <div class="dact"><button type="button" id="bDel" class="del">Löschen</button><span style="flex:1"></span><button type="button" id="bCancel">Abbrechen</button><button type="submit" class="pri">Speichern</button></div>
@@ -261,15 +261,26 @@ function newRound(o,blank){
 const bowOf=r=>bows.find(b=>b.id===r.bow);
 const pnum=s=>{const n=parseFloat(String(s).replace(',','.'));return isFinite(n)?n:null};
 /* Visiermarke für eine Entfernung: genau, sonst zwischen zwei Marken geschätzt */
+const SD={L:'links',R:'rechts'};
+const markOk=m=>m&&m.d>0&&(String(m.v||'').trim()||String(m.s||'').trim());
+/* Text einer Marke: „Höhe 5,4 · Seite 2 rechts“ */
+const markText=m=>[String(m.v||'').trim()&&'Höhe '+m.v,String(m.s||'').trim()&&('Seite '+m.s+(SD[m.sd]?' '+SD[m.sd]:''))].filter(Boolean).join(' · ');
+const sideNum=m=>{const n=pnum(m.s);return n===null?null:(m.sd==='L'?-n:n)};
+/* Visiereinstellung für eine Entfernung: genau, sonst zwischen zwei Marken geschätzt */
 function sightFor(b,dist){
-  const ms=(b&&b.marks||[]).filter(m=>m.d>0&&String(m.v).trim()).sort((p,q)=>p.d-q.d);
+  const ms=(b&&b.marks||[]).filter(markOk).sort((p,q)=>p.d-q.d);
   if(!ms.length)return null;
-  const ex=ms.find(m=>m.d===dist);if(ex)return {v:ex.v,est:false};
+  const ex=ms.find(m=>m.d===dist);if(ex)return {t:markText(ex),est:false};
   let lo=null,hi=null;
   for(const m of ms){if(m.d<dist)lo=m;else if(m.d>dist&&!hi)hi=m}
-  if(lo&&hi){const a=pnum(lo.v),c=pnum(hi.v);
-    if(a!==null&&c!==null){const v=a+(c-a)*(dist-lo.d)/(hi.d-lo.d);return {v:num(v,Math.max(dec(lo.v),dec(hi.v),1)),est:true,from:lo.d+' und '+hi.d+' m'}}}
-  return null;
+  if(!lo||!hi)return null;
+  const f=(dist-lo.d)/(hi.d-lo.d),out={d:dist};
+  const a=pnum(lo.v),c=pnum(hi.v);
+  if(a!==null&&c!==null)out.v=num(a+(c-a)*f,Math.max(dec(lo.v),dec(hi.v),1));
+  const p=sideNum(lo),q=sideNum(hi);
+  if(p!==null&&q!==null){const s=p+(q-p)*f;out.s=num(Math.abs(s),Math.max(dec(lo.s),dec(hi.s),1));out.sd=s<0?'L':s>0?'R':''}
+  const t=markText(out);
+  return t?{t,est:true,from:lo.d+' und '+hi.d+' m'}:null;
 }
 const dec=s=>{const m=String(s).match(/[.,](\d+)/);return m?m[1].length:0};
 function fix(r){
@@ -339,7 +350,7 @@ function drawHead(){
   $('rmeta').textContent=`${fmtDate(R.date)} · ${R.dist} m · ${FACES[R.face].l} · ${R.ends}×${R.per} Pfeile`+(b?' · '+b.name:'');
   const sg=sightFor(b,R.dist);
   $('sight').hidden=!sg;
-  if(sg)$('sight').textContent=sg.est?`Visier ${R.dist} m: ≈ ${sg.v} (geschätzt aus ${sg.from})`:`Visier ${R.dist} m: ${sg.v}`;
+  if(sg)$('sight').textContent=sg.est?`Visier ${R.dist} m: ≈ ${sg.t} (geschätzt aus ${sg.from})`:`Visier ${R.dist} m: ${sg.t}`;
   $('total').textContent=totalOf(R);
   $('maxs').textContent=`von ${R.ends*R.per*10} Ringen`;
 }
@@ -387,7 +398,7 @@ function drawList(){
   }).join('');
 }
 function drawBows(){
-  if(!bows.length){$('bows').innerHTML='<p class="empty">Noch kein Bogen gespeichert. Lege deinen Bogen an – mit Zuggewicht, Pfeilen und Visiermarken. Danach kannst du jede Runde einem Bogen zuordnen.</p>';return}
+  if(!bows.length){$('bows').innerHTML='<p class="empty">Noch kein Bogen gespeichert. Lege deinen Bogen an – mit Zuggewicht, Pfeilen und Visiereinstellungen. Danach kannst du jede Runde einem Bogen zuordnen.</p>';return}
   $('bows').innerHTML=bows.map(b=>{
     const rs=rounds.filter(r=>r.bow===b.id),A=rs.flatMap(r=>r.arrows.flat()),t=A.reduce((s,x)=>s+val(x.v),0);
     const rows=[
@@ -396,11 +407,11 @@ function drawBows(){
       ['Pfeile',[b.aModel,b.aSpine&&'Spine '+b.aSpine,b.aLen&&b.aLen+'″',b.aTip&&b.aTip+' gr',b.aCount&&b.aCount+' Stück'].filter(Boolean).join(' · ')],
       ['Notizen',b.notes]
     ].filter(x=>x[1]);
-    const ms=(b.marks||[]).filter(m=>m.d>0).sort((p,q)=>p.d-q.d);
+    const ms=(b.marks||[]).filter(markOk).sort((p,q)=>p.d-q.d);
     return `<article class="bow"><h3>${esc(b.name)}</h3><p>${esc(b.type)}</p>
       <div class="st"><div><b>${rs.length}</b><span>Runden</span></div><div><b>${A.length?num(t/A.length,2):'–'}</b><span>Ø pro Pfeil</span></div><div><b>${A.length}</b><span>Pfeile</span></div></div>
       ${rows.length?`<dl>${rows.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`:''}
-      ${ms.length?`<div class="marks">${ms.map(m=>`<span>${esc(m.d)} m: <b>${esc(m.v)}</b></span>`).join('')}</div>`:''}
+      ${ms.length?`<div><p style="margin-bottom:4px">Visier</p><div class="marks">${ms.map(m=>`<span>${esc(m.d)} m: <b>${esc(markText(m))}</b></span>`).join('')}</div></div>`:''}
       <button type="button" data-bow="${esc(b.id)}">Bearbeiten</button></article>`;
   }).join('');
 }
@@ -533,8 +544,10 @@ const BF={name:'bName',type:'bType',lbs:'bLbs',draw:'bDraw',brace:'bBrace',tille
 let editBow=null,bArm=false;
 function markRow(m){
   const d=document.createElement('div');d.className='mk';
-  d.innerHTML=`<label>Entfernung (m)<input type="number" inputmode="numeric" min="1" max="150" class="mD"></label><label>Visiermarke<input type="text" inputmode="decimal" autocomplete="off" class="mV" placeholder="z. B. 5,4"></label><button type="button" class="mX" aria-label="Visiermarke entfernen">×</button>`;
+  d.innerHTML=`<label>Entfernung (m)<input type="number" inputmode="numeric" min="1" max="150" class="mD"></label><label>Höhe<input type="text" inputmode="decimal" autocomplete="off" class="mV" placeholder="z. B. 5,4"></label><button type="button" class="mX" aria-label="Visiereinstellung entfernen">×</button>
+    <label>Seite<input type="text" inputmode="decimal" autocomplete="off" class="mS" placeholder="z. B. 2"></label><label>Richtung<select class="mR"><option value="">–</option><option value="L">links</option><option value="R">rechts</option></select></label>`;
   d.querySelector('.mD').value=m&&m.d?m.d:'';d.querySelector('.mV').value=m?m.v||'':'';
+  d.querySelector('.mS').value=m?m.s||'':'';d.querySelector('.mR').value=m&&SD[m.sd]?m.sd:'';
   $('bMarks').appendChild(d);return d;
 }
 function openBow(id){
@@ -564,7 +577,7 @@ $('bfrm').addEventListener('submit',ev=>{
   ev.preventDefault();
   const o={};for(const k in BF)o[k]=$(BF[k]).value.trim();
   if(!o.name){$('bName').focus();toast('Bitte einen Namen eingeben');return}
-  o.marks=[...$('bMarks').querySelectorAll('.mk')].map(r=>({d:+r.querySelector('.mD').value||0,v:r.querySelector('.mV').value.trim()})).filter(m=>m.d>0&&m.v).sort((p,q)=>p.d-q.d);
+  o.marks=[...$('bMarks').querySelectorAll('.mk')].map(r=>({d:+r.querySelector('.mD').value||0,v:r.querySelector('.mV').value.trim(),s:r.querySelector('.mS').value.trim(),sd:r.querySelector('.mR').value})).filter(markOk).sort((p,q)=>p.d-q.d);
   o.updated=Date.now();
   if(editBow)Object.assign(editBow,o);
   else{const b={id:uid('b'),...o};bows.push(b);if(!R.bow&&bows.length===1){R.bow=b.id;R.updated=Date.now()}}
