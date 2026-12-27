@@ -24,6 +24,7 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600}
+button:disabled{opacity:.45}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
 .pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .in{max-width:1100px;margin:0 auto}
@@ -162,6 +163,10 @@ td{padding:2px 6px}.eb{min-height:38px}.chip{width:30px;height:30px}
 #ltg{position:absolute;inset:0;width:100%;height:100%}
 #ltx{display:grid;gap:4px;line-height:1.35}#ltx p{margin:0}
 #ltx .big{font:700 24px/1.1 var(--cond)}#ltx .sm{font-size:14px;color:var(--mute)}
+.wait .tgw{opacity:.3;pointer-events:none}.wait .ctl{display:none}
+#startb{display:none;gap:10px;text-align:center;color:#fff}.wait #startb{display:grid}
+#startb p{margin:0;color:#d7ecd9}#startb .big{font:700 26px/1.1 var(--cond);color:#fff}
+#startb button{min-height:56px;font-size:19px;background:var(--gold);color:#111;border-color:var(--gold)}
 .ctl{display:grid;gap:8px}
 .acts .fin{background:var(--gold);color:#111;border-color:var(--gold)}
 .slot{height:48px}.keys,.acts{margin:0}.keys{gap:6px}.keys button{height:48px;padding:0}
@@ -175,7 +180,7 @@ nav button[aria-current=page]{background:var(--grass);color:#fff}
 dialog{padding:16px;max-height:calc(100dvh - 24px)}
 dialog h2{margin-bottom:10px}
 .frm{gap:10px}
-.pres{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px}
+.pres{gap:6px;margin-bottom:10px}.pres button{flex:1 1 30%;padding:0 4px;white-space:nowrap}
 #bdlg[open]{display:flex;height:min(600px,calc(100dvh - 24px))}
 #bfrm{flex:1;display:flex;flex-direction:column;min-height:0;gap:10px}
 #bfrm>*{flex:none;margin:0}
@@ -189,7 +194,7 @@ dialog h2{margin-bottom:10px}
 .frm .mk input,.frm .mk select{padding:0 6px;width:100%}
 @media(orientation:landscape){
 .field.view{flex-direction:row;align-items:center;gap:24px}
-.field.view>*{margin:0;max-width:none}.tgw{align-self:stretch}.ctl{flex:0 1 46%!important}
+.field.view>*{margin:0;max-width:none}.tgw{align-self:stretch}#startb{flex:0 1 46%!important}.ctl{flex:0 1 46%!important}
 }
 @media(orientation:landscape) and (max-height:480px){
 .tot b{font-size:30px}#rmeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -211,6 +216,11 @@ h1{font-size:34px}.tot b{font-size:60px}#rmeta{font-size:16px}
 <main id="main">
 <section class="view field pad" data-view="shoot">
   <div class="tgw"><svg id="tg" viewBox="-106 -106 212 212" role="img" aria-label="Zielscheibe zum Eintragen der Treffer"></svg><div id="lupe" hidden><svg id="lsvg" aria-hidden="true"></svg><b id="lval"></b></div></div>
+  <div id="startb">
+    <p class="big">Noch keine Runde gestartet</p>
+    <p id="slast"></p>
+    <button id="start" type="button">Neue Runde</button>
+  </div>
   <div class="ctl">
     <div class="slots" id="slots"></div>
     <div class="keys" id="keys"></div>
@@ -337,9 +347,10 @@ const FACES={
   '40s':{l:'40 cm Spot – Ringe 6–10',min:6,cm:10}
 };
 const PRESETS=[
-  {l:'WA Halle 18 m',name:'Halle 18 m',dist:18,face:'40',per:3,ends:20},
+  {l:'Halle 18 m',name:'Halle 18 m',dist:18,face:'40',per:3,ends:20},
+  {l:'WA 60 m',name:'WA 60 m',dist:60,face:'122',per:6,ends:12},
   {l:'WA 70 m',name:'WA 70 m',dist:70,face:'122',per:6,ends:12},
-  {l:'Training 30 m',name:'Training',dist:30,face:'80',per:6,ends:6},
+  {l:'30 m',name:'Training',dist:30,face:'80',per:6,ends:6},
   {l:'Halle Spot',name:'Halle Spot',dist:18,face:'40s',per:3,ends:20}
 ];
 const LS='bogen-schiesszettel-v1';
@@ -353,7 +364,7 @@ const num=(n,d)=>n.toFixed(d).replace('.',',');
 const colorOf=v=>v>=9?'#ffe552':v>=7?'#e5302b':v>=5?'#18a8df':v>=3?'#151515':'#fafafa';
 const lineOf=v=>(v===3||v===4)?'#e8e8e8':'#222';
 
-let rounds=[],bows=[],curId=null,R=null,st={e:0,sel:null},hist=[],drag=null;
+let rounds=[],bows=[],curId=null,R=null,st={e:0,sel:null},hist=[],drag=null,last=null;
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 function newRound(o,blank){
@@ -395,9 +406,12 @@ function fix(r){
   if(!FACES[r.face])r.face='40';
   return r;
 }
-function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&Array.isArray(o.rounds)){rounds=o.rounds.map(fix);curId=o.cur}if(o&&Array.isArray(o.bows))bows=o.bows}catch(e){}}
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify({rounds,bows,cur:curId}))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}}
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&Array.isArray(o.rounds)){rounds=o.rounds.map(fix);curId=o.cur}if(o&&Array.isArray(o.bows))bows=o.bows;if(o&&o.last&&FACES[o.last.face])last=o.last}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({rounds,bows,cur:curId,last}))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}}
 
+const keep=r=>{last={id:r.id,name:r.name,dist:r.dist,face:r.face,per:r.per,ends:r.ends,bow:r.bow||''}};
+/* Vorgabe für die nächste Runde: die zuletzt gestartete */
+const lastSet=()=>last||[...rounds].filter(r=>!r.blank).sort((a,b)=>b.updated-a.updated)[0]||PRESETS[0];
 const firstOpen=()=>{const i=R.arrows.findIndex(a=>a.length<R.per);return i<0?R.ends-1:i};
 const isFull=()=>R.arrows.every(a=>a.length>=R.per);
 const endSum=a=>a.reduce((s,x)=>s+val(x.v),0);
@@ -469,6 +483,15 @@ function drawSlots(){
   $('nextE').disabled=!full&&firstOpen()===st.e;
 }
 function drawHead(){
+  const w=!!R.blank;
+  document.querySelector('[data-view=shoot]').classList.toggle('wait',w);
+  document.querySelector('.tot').hidden=w;$('edit').disabled=$('copy').disabled=w;
+  if(w){
+    const l=lastSet(),b=bowOf(l);
+    $('rname').textContent='Schießzettel';$('rmeta').textContent='Keine Runde gestartet';$('sight').hidden=true;
+    $('slast').textContent=(l===PRESETS[0]?'Vorschlag: ':'Zuletzt: ')+`${l.dist} m · ${FACES[l.face].l} · ${l.ends}×${l.per} Pfeile`+(b?' · '+b.name:'');
+    return;
+  }
   $('rname').textContent=R.name;
   const b=bowOf(R);
   $('rmeta').textContent=`${fmtDate(R.date)} · ${R.dist} m · ${FACES[R.face].l} · ${R.ends}×${R.per} Pfeile`+(b?' · '+b.name:'');
@@ -482,6 +505,7 @@ function chips(a,e){
   return a.map((x,i)=>({v:x.v,i})).sort((p,q)=>(q.v==='X')-(p.v==='X')||val(q.v)-val(p.v)).map(x=>`<button type="button" class="chip v${x.v}" data-ce="${e}" data-ci="${x.i}" aria-label="Passe ${e+1}, Pfeil ${x.i+1}: ${x.v}, ändern">${x.v}</button>`).join('');
 }
 function drawTable(){
+  if(R.blank){$('tb').innerHTML='<tr><td colspan="4" class="empty">Noch keine Runde gestartet.</td></tr>';return}
   let run=0,s='';
   R.arrows.forEach((a,i)=>{
     const sm=endSum(a);run+=sm;
@@ -554,7 +578,8 @@ function drawLage(){
     +`<p class="sm">${what}${L.n} von ${A.length} Pfeilen mit Position.</p>`;
 }
 function drawList(){
-  const rs=[...rounds].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.updated-a.updated);
+  const rs=rounds.filter(r=>!r.blank).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.updated-a.updated);
+  if(!rs.length){$('list').innerHTML='<li class="empty">Noch keine Runden. Tippe auf „Neue Runde“.</li>';return}
   $('list').innerHTML=rs.map(r=>{
     const n=r.arrows.flat().length,t=totalOf(r),b=bowOf(r);
     return `<li class="${r.id===curId?'now':''}"><button type="button" class="open" data-id="${esc(r.id)}"><span>${esc(r.name)}</span><b>${t}</b><small>${fmtDate(r.date)} · ${esc(r.dist)} m${b?' · '+esc(b.name):''} · ${n?num(t/n,2)+' Ø':'noch leer'} · ${n}/${r.ends*r.per} Pfeile</small></button>
@@ -646,10 +671,11 @@ function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');cl
 /* ---------- saving ---------- */
 const pack=r=>({id:r.id,name:r.name,date:r.date,dist:r.dist,face:r.face,per:r.per,ends:r.ends,bow:r.bow||'',updated:r.updated,arrows:JSON.stringify(r.arrows)});
 const unpack=d=>{let a=[];try{a=JSON.parse(d.arrows||'[]')}catch(e){}return fix({id:d.id,name:d.name,date:d.date,dist:d.dist,face:d.face,per:d.per,ends:d.ends,bow:d.bow||'',updated:d.updated||0,arrows:a,blank:false})};
-function changed(){R.updated=Date.now();R.blank=false;lsSave();render()}
+function changed(){R.updated=Date.now();lsSave();render()}
 
 /* ---------- scoring ---------- */
 function press(v,x,y){
+  if(R.blank)return;
   const ar={v};if(typeof x==='number'){ar.x=+x.toFixed(3);ar.y=+y.toFixed(3)}
   let e=st.e,a=R.arrows[e];
   if(st.sel!==null&&a[st.sel]){
@@ -742,8 +768,7 @@ $('list').addEventListener('click',ev=>{
   if(armed!==id){armed=id;document.querySelectorAll('.del').forEach(b=>{b.classList.remove('arm');b.textContent='Löschen'});d.classList.add('arm');d.textContent='Wirklich?';clearTimeout(armT);armT=setTimeout(()=>{armed=null;drawList();fitOne('list')},3000);return}
   armed=null;
   rounds=rounds.filter(r=>r.id!==id);
-  if(!rounds.length)rounds.push(newRound(PRESETS[0],true));
-  if(curId===id)select(rounds[0].id);
+  if(curId===id||!rounds.length){const b=newRound(PRESETS[0],true);rounds=rounds.filter(r=>!r.blank);rounds.push(b);select(b.id)}
   lsSave();render();toast('Runde gelöscht');
 });
 
@@ -760,15 +785,17 @@ function openDlg(m){
   mode=m;
   $('fBow').innerHTML='<option value="">– kein Bogen –</option>'+bows.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
   $('fBow').closest('label').hidden=!bows.length;$('lFace').classList.toggle('w',!bows.length);
-  if(m==='new'){$('fBow').value=bows.some(b=>b.id===R.bow)?R.bow:(bows.length===1?bows[0].id:'')}
   $('dtitle').textContent=m==='new'?'Neue Runde':'Runde bearbeiten';
   $('dOk').textContent=m==='new'?'Starten':'Speichern';
   $('pres').hidden=m!=='new';
-  if(m==='new'){fill({...(PRESETS.find(p=>p.face===R.face&&p.per===R.per)||PRESETS[0]),dist:R.dist,date:today()})}
+  if(m==='new'){const l=lastSet();fill({...l,date:today(),bow:bows.some(b=>b.id===l.bow)?l.bow:(bows.length===1&&!last?bows[0].id:'')})}
   else fill(R);
   try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}
 }
 $('new').addEventListener('click',()=>openDlg('new'));
+$('start').addEventListener('click',()=>openDlg('new'));
+/* Entfernung im Namen mitziehen: „WA 70 m“ wird bei 60 zu „WA 60 m“ */
+$('fDist').addEventListener('input',()=>{const d=+$('fDist').value;if(d>0)$('fName').value=$('fName').value.replace(/\d+ m\b/,d+' m')});
 $('edit').addEventListener('click',()=>openDlg('edit'));
 $('dCancel').addEventListener('click',()=>$('dlg').close());
 $('frm').addEventListener('submit',ev=>{
@@ -776,14 +803,15 @@ $('frm').addEventListener('submit',ev=>{
   const o={name:$('fName').value.trim()||'Training',date:$('fDate').value||today(),dist:+$('fDist').value||18,face:$('fFace').value,per:+$('fPer').value,ends:+$('fEnds').value||10,bow:$('fBow').value};
   if(mode==='new'){
     rounds=rounds.filter(r=>!(r.blank&&!r.arrows.flat().length));
-    const r=newRound(o,false);rounds.push(r);select(r.id);
+    const r=newRound(o,false);rounds.push(r);select(r.id);keep(r);
   }else{
     const oldMin=FACES[R.face].min;
-    Object.assign(R,{name:o.name,date:o.date,dist:o.dist,bow:o.bow,face:FACES[o.face]?o.face:R.face,per:o.per===6?6:3,ends:Math.max(1,Math.min(60,o.ends))});
+    R.blank=false;Object.assign(R,{name:o.name,date:o.date,dist:o.dist,bow:o.bow,face:FACES[o.face]?o.face:R.face,per:o.per===6?6:3,ends:Math.max(1,Math.min(60,o.ends))});
     fix(R);
     const nm=FACES[R.face].min;
     if(nm>oldMin)R.arrows.forEach(a=>a.forEach(x=>{if(x.v!=='X'&&x.v!=='M'&&+x.v<nm)x.v='M'}));
     hist=[];st={e:firstOpen(),sel:null};
+    if(last&&last.id===R.id)keep(R);
   }
   $('dlg').close();changed();go('shoot');
 });
