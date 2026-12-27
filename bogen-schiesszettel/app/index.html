@@ -170,7 +170,8 @@ td{padding:2px 6px}.eb{min-height:38px}.chip{width:30px;height:30px}
 .ctl{display:grid;gap:8px}
 .acts .fin{background:var(--gold);color:#111;border-color:var(--gold)}
 .slot{height:48px}.keys,.acts{margin:0}.keys{gap:6px}.keys button{height:48px;padding:0}
-.acts{flex-wrap:nowrap}.acts button{flex:1 1 0;padding:0 6px}
+.acts{flex-wrap:nowrap}.acts button{flex:1 1 0;padding:0 4px;font-size:14px;line-height:1.15}
+#adlg p{margin:0 0 14px}#adlg .stack{display:grid;gap:8px}#adlg .stack button{min-height:50px}
 nav{flex:none;display:flex;background:var(--bg);border-top:1px solid var(--line);
 padding:4px max(4px,env(safe-area-inset-right,0px)) max(4px,env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
 nav button{flex:1 1 0;min-height:54px;border:0;background:none;padding:4px 0;display:grid;justify-items:center;align-content:center;gap:2px;font-size:12px;line-height:1.2;color:var(--mute)}
@@ -225,6 +226,7 @@ h1{font-size:34px}.tot b{font-size:60px}#rmeta{font-size:16px}
     <div class="slots" id="slots"></div>
     <div class="keys" id="keys"></div>
     <div class="acts">
+      <button id="abort" type="button">Abbrechen</button>
       <button id="undo" type="button">Rückgängig</button>
       <button id="nextE" type="button">Nächste Passe</button>
     </div>
@@ -328,6 +330,15 @@ h1{font-size:34px}.tot b{font-size:60px}#rmeta{font-size:16px}
     <div class="frm pane" id="pNot" hidden><label class="w">Notizen<textarea id="bNotes" maxlength="2000"></textarea></label></div>
     <div class="dact"><button type="button" id="bDel" class="del">Löschen</button><span style="flex:1"></span><button type="button" id="bCancel">Abbrechen</button><button type="submit" class="pri">Speichern</button></div>
   </form>
+</dialog>
+<dialog id="adlg">
+  <h2>Runde wirklich abbrechen?</h2>
+  <p id="ainfo"></p>
+  <div class="stack">
+    <button type="button" id="aBack" class="pri">Nein, weiter schießen</button>
+    <button type="button" id="aKeep">Ja, abbrechen und Runde behalten</button>
+    <button type="button" id="aDrop" class="del arm">Ja, abbrechen und Runde löschen</button>
+  </div>
 </dialog>
 <dialog id="edlg">
   <h2 id="etitle">Pfeil ändern</h2>
@@ -481,6 +492,7 @@ function drawSlots(){
   const full=isFull();
   $('nextE').textContent=full?'Tabelle öffnen':'Nächste Passe';
   $('nextE').classList.toggle('fin',full);
+  $('abort').textContent=full?'Neue Runde':'Abbrechen';
   $('nextE').disabled=!full&&firstOpen()===st.e;
 }
 function drawHead(){
@@ -767,6 +779,21 @@ $('tb').addEventListener('click',ev=>{
 });
 
 /* ---------- rounds ---------- */
+/* zurück zum Startbild: keine Runde offen */
+function noRound(){const b=newRound(PRESETS[0],true);rounds=rounds.filter(r=>!r.blank);rounds.push(b);select(b.id)}
+$('abort').addEventListener('click',()=>{
+  if(isFull()){openDlg('new');return}
+  const n=all().length;
+  $('aKeep').hidden=!n;
+  $('aDrop').textContent=n?'Ja, abbrechen und Runde löschen':'Ja, abbrechen';
+  $('ainfo').textContent=n?`${n} von ${R.ends*R.per} Pfeilen sind eingetragen (${totalOf(R)} Ringe). Behältst du die Runde, kannst du sie später unter „Runden“ weiterschießen.`:'Es ist noch kein Pfeil eingetragen.';
+  try{$('adlg').showModal()}catch(e){$('adlg').setAttribute('open','')}
+});
+$('aBack').addEventListener('click',()=>$('adlg').close());
+$('aKeep').addEventListener('click',()=>{$('adlg').close();noRound();lsSave();render();toast('Abgebrochen – Runde bleibt unter „Runden“')});
+$('aDrop').addEventListener('click',()=>{
+  $('adlg').close();const id=R.id;rounds=rounds.filter(r=>r.id!==id);noRound();lsSave();render();toast('Runde abgebrochen');
+});
 let armed=null,armT=0;
 $('list').addEventListener('click',ev=>{
   const o=ev.target.closest('[data-id]');
@@ -776,7 +803,7 @@ $('list').addEventListener('click',ev=>{
   if(armed!==id){armed=id;document.querySelectorAll('.del').forEach(b=>{b.classList.remove('arm');b.textContent='Löschen'});d.classList.add('arm');d.textContent='Wirklich?';clearTimeout(armT);armT=setTimeout(()=>{armed=null;drawList();fitOne('list')},3000);return}
   armed=null;
   rounds=rounds.filter(r=>r.id!==id);
-  if(curId===id||!rounds.length){const b=newRound(PRESETS[0],true);rounds=rounds.filter(r=>!r.blank);rounds.push(b);select(b.id)}
+  if(curId===id||!rounds.length)noRound();
   lsSave();render();toast('Runde gelöscht');
 });
 
