@@ -157,6 +157,11 @@ td{padding:2px 6px}.eb{min-height:38px}.chip{width:30px;height:30px}
 .tb .chip{width:34px;height:36px;min-height:0;padding:0}
 #edlg .keys{grid-template-columns:repeat(4,minmax(0,1fr))}
 #edlg p{margin:0 0 12px;color:var(--mute)}
+.lage{display:flex;flex-direction:column;gap:8px}
+.lage>*{flex:none}.lage .lt{flex:1;min-height:0;position:relative}
+#ltg{position:absolute;inset:0;width:100%;height:100%}
+#ltx{display:grid;gap:4px;line-height:1.35}#ltx p{margin:0}
+#ltx .big{font:700 24px/1.1 var(--cond)}#ltx .sm{font-size:14px;color:var(--mute)}
 .ctl{display:grid;gap:8px}
 .acts .fin{background:var(--gold);color:#111;border-color:var(--gold)}
 .slot{height:48px}.keys,.acts{margin:0}.keys{gap:6px}.keys button{height:48px;padding:0}
@@ -188,7 +193,8 @@ dialog h2{margin-bottom:10px}
 }
 @media(orientation:landscape) and (max-height:480px){
 .tot b{font-size:30px}#rmeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-nav button{min-height:44px}nav svg{display:none}.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 20px}.fig b{font-size:30px}.view{gap:6px;padding-top:6px}
+nav button{min-height:44px}nav svg{display:none}
+.lage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:auto 1fr;gap:4px 16px}.lage .lt{grid-row:1/3}.lage .seg{grid-column:2;grid-row:1;padding:2px}.lage .seg button{min-height:32px}#ltx{align-content:start;font-size:14px;gap:2px;line-height:1.25}#ltx .big{font-size:20px}#ltx .sm{font-size:13px}.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 20px}.fig b{font-size:30px}.view{gap:6px;padding-top:6px}
 }
 @media(min-width:700px) and (min-height:700px){
 .keys button,.slot{height:62px}.figs{gap:30px}nav button{font-size:14px;min-height:62px}
@@ -224,9 +230,14 @@ h1{font-size:34px}.tot b{font-size:60px}#rmeta{font-size:16px}
 
 <section class="view pad" data-view="stats" hidden>
   <div class="head"><h2>Auswertung</h2></div>
-  <div class="seg" data-seg="stats"><button type="button" data-pane="sSum" aria-pressed="true">Übersicht</button><button type="button" data-pane="sEnds" aria-pressed="false">Pro Passe</button><button type="button" data-pane="sHits" aria-pressed="false">Treffer</button></div>
+  <div class="seg" data-seg="stats"><button type="button" data-pane="sSum" aria-pressed="true">Übersicht</button><button type="button" data-pane="sEnds" aria-pressed="false">Pro Passe</button><button type="button" data-pane="sHits" aria-pressed="false">Treffer</button><button type="button" data-pane="sLage" aria-pressed="false">Lage</button></div>
   <div class="box" id="sSum"><div class="figs" id="figs"></div></div>
   <div class="box" id="sEnds" data-box="ebars" hidden><div id="ebars"></div></div>
+  <div class="box lage" id="sLage" hidden>
+    <div class="seg" id="lscope"><button type="button" data-scope="one" aria-pressed="true">Diese Runde</button><button type="button" data-scope="all" aria-pressed="false">Alle gleichen</button></div>
+    <div class="lt"><svg id="ltg" viewBox="-106 -106 212 212" role="img" aria-label="Trefferbild mit Mittelpunkt der Gruppe"></svg></div>
+    <div id="ltx"></div>
+  </div>
   <div class="box" id="sHits" data-box="dbars" hidden><div id="dbars"></div></div>
   <div class="pager" data-pager="ebars" hidden><button type="button" data-step="-1">Zurück</button><span></span><button type="button" data-step="1">Weiter</button></div><div class="pager" data-pager="dbars" hidden><button type="button" data-step="-1">Zurück</button><span></span><button type="button" data-step="1">Weiter</button></div>
 </section>
@@ -318,12 +329,12 @@ h1{font-size:34px}.tot b{font-size:60px}#rmeta{font-size:16px}
 <script>
 {
 const FACES={
-  '122':{l:'122 cm – 10 Ringe',min:1},
-  '80':{l:'80 cm – 10 Ringe',min:1},
-  '60':{l:'60 cm – 10 Ringe',min:1},
-  '40':{l:'40 cm – 10 Ringe',min:1},
-  '80s':{l:'80 cm verkleinert – Ringe 5–10',min:5},
-  '40s':{l:'40 cm Spot – Ringe 6–10',min:6}
+  '122':{l:'122 cm – 10 Ringe',min:1,cm:61},
+  '80':{l:'80 cm – 10 Ringe',min:1,cm:40},
+  '60':{l:'60 cm – 10 Ringe',min:1,cm:30},
+  '40':{l:'40 cm – 10 Ringe',min:1,cm:20},
+  '80s':{l:'80 cm verkleinert – Ringe 5–10',min:5,cm:24},
+  '40s':{l:'40 cm Spot – Ringe 6–10',min:6,cm:10}
 };
 const PRESETS=[
   {l:'WA Halle 18 m',name:'Halle 18 m',dist:18,face:'40',per:3,ends:20},
@@ -399,7 +410,7 @@ function select(id){
 }
 
 /* ---------- drawing ---------- */
-function drawTarget(){
+function ringsSvg(){
   const f=FACES[R.face],min=f.min,w=100/(11-min);
   let s='';
   for(let v=min;v<=10;v++){
@@ -412,6 +423,10 @@ function drawTarget(){
     const r=(11-v-.5)*w;
     s+=`<text x="${r.toFixed(2)}" y="2.6" text-anchor="middle" font-size="${Math.min(7,w*.55).toFixed(1)}" font-family="-apple-system,system-ui,sans-serif" font-weight="600" fill="${lineOf(v)}" opacity=".75">${v}</text>`;
   }
+  return s;
+}
+function drawTarget(){
+  let s=ringsSvg();
   R.arrows.forEach((a,e)=>a.forEach((x,i)=>{
     if(typeof x.x!=='number'||(drag&&e===st.e&&i===st.sel))return;
     const on=e===st.e;
@@ -498,6 +513,46 @@ function drawStats(){
   const mc=Math.max(1,...ks.map(cnt));
   $('dbars').innerHTML=n?ks.map(k=>`<div class="bar"><span>${k}</span><div class="t"><i class="v${k}" style="width:${(cnt(k)/mc*100).toFixed(1)}%"></i></div><em>${cnt(k)}</em></div>`).join(''):'<p class="empty">Noch keine Pfeile.</p>';
 }
+/* ---------- Trefferlage ---------- */
+let scope='one';
+/* Mittelpunkt und Streuung in cm; x>0 = rechts, y>0 = tief */
+function lage(pts,cm){
+  const n=pts.length;if(!n)return null;
+  const mx=pts.reduce((s,p)=>s+p.x,0)/n*cm,my=pts.reduce((s,p)=>s+p.y,0)/n*cm;
+  const dev=k=>n<2?0:Math.sqrt(pts.reduce((s,p)=>s+(p[k]*cm-(k==='x'?mx:my))**2,0)/(n-1));
+  const sx=dev('x'),sy=dev('y');
+  const mr=pts.reduce((s,p)=>s+Math.hypot(p.x*cm-mx,p.y*cm-my),0)/n;
+  /* deutlich = größer als das, was bei dieser Streuung auch Zufall sein kann */
+  const clear=(m,s)=>n>=6&&Math.abs(m)>=.2&&Math.abs(m)>2*s/Math.sqrt(n);
+  return {n,mx,my,sx,sy,mr,cx:clear(mx,sx),cy:clear(my,sy)};
+}
+function drawLage(){
+  document.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scope===scope));
+  const rs=scope==='all'?rounds.filter(r=>r.dist===R.dist&&r.face===R.face&&(r.bow||'')===(R.bow||'')):[R];
+  const A=rs.flatMap(r=>r.arrows.flat()),pts=A.filter(x=>typeof x.x==='number'),cm=FACES[R.face].cm,L=lage(pts,cm);
+  let s=ringsSvg();
+  pts.forEach(p=>{s+=`<circle cx="${(p.x*100).toFixed(1)}" cy="${(p.y*100).toFixed(1)}" r="2.4" fill="#3b3b3b" fill-opacity=".75" stroke="#fff" stroke-width=".7"/>`});
+  if(L){
+    const X=(L.mx/cm*100).toFixed(1),Y=(L.my/cm*100).toFixed(1),c='M-8 0H8M0 -8V8';
+    if(L.n>1)s+=`<circle cx="${X}" cy="${Y}" r="${(L.mr/cm*100).toFixed(1)}" fill="#ff2fd0" fill-opacity=".14" stroke="#ff2fd0" stroke-width="1.4"/>`;
+    s+=`<g transform="translate(${X} ${Y})"><path d="${c}" stroke="#fff" stroke-width="4"/><path d="${c}" stroke="#ff2fd0" stroke-width="2"/></g>`;
+  }
+  $('ltg').innerHTML=s;
+  const what=scope==='all'?`${rs.length} ${rs.length===1?'Runde':'Runden'} mit gleichem Bogen, ${esc(R.dist)} m und gleicher Auflage. `:'';
+  if(!L){$('ltx').innerHTML=`<p class="big">Noch keine Positionen</p><p class="sm">${what}Setze die Pfeile auf der Scheibe statt über die Zahlentasten, dann siehst du hier deine Trefferlage.</p>`;return}
+  const f=v=>num(Math.abs(v),1)+' cm ';
+  const zero=v=>Math.abs(v)<.05;
+  const h=zero(L.mx)?'seitlich genau mittig':f(L.mx)+(L.mx<0?'links':'rechts'),v=zero(L.my)?'Höhe genau mittig':f(L.my)+(L.my<0?'zu hoch':'zu tief');
+  let tip;
+  if(L.n<6)tip='Ab 6 gesetzten Pfeilen wird die Aussage brauchbar.';
+  else if(!L.cx&&!L.cy)tip='Kein klarer Versatz: Die Abweichung kann bei dieser Streuung Zufall sein.';
+  else tip='Klarer Versatz. Visier nachstellen: '+[L.cx&&(L.mx<0?'nach links':'nach rechts'),L.cy&&(L.my<0?'nach oben':'nach unten')].filter(Boolean).join(' und ')+'.';
+  let sp='';
+  if(L.n>=12){if(L.sy>L.sx*1.4)sp=' Sie streut mehr in der Höhe.';else if(L.sx>L.sy*1.4)sp=' Sie streut mehr zur Seite.'}
+  $('ltx').innerHTML=`<p class="big">${h} · ${v}</p><p>${tip}</p>`
+    +(L.n>1?`<p>Gruppe: im Schnitt ${num(L.mr,1)} cm um ihre Mitte.${sp}</p>`:'')
+    +`<p class="sm">${what}${L.n} von ${A.length} Pfeilen mit Position.</p>`;
+}
 function drawList(){
   const rs=[...rounds].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.updated-a.updated);
   $('list').innerHTML=rs.map(r=>{
@@ -528,7 +583,7 @@ function drawBows(){
       ${dl(r2)}</article>`:'');
   }).join('');
 }
-function render(){drawHead();drawTarget();drawKeys();drawSlots();drawTable();drawStats();drawBows();drawList();fit()}
+function render(){drawHead();drawTarget();drawKeys();drawSlots();drawTable();drawStats();drawLage();drawBows();drawList();fit()}
 
 /* ---------- Seiten ---------- */
 /* Was nicht auf den Bildschirm passt, wird auf mehrere Seiten verteilt (Zurück / Weiter). */
@@ -582,6 +637,7 @@ document.addEventListener('click',ev=>{
   const p=ev.target.closest('[data-pane]');if(p){pane(p.closest('[data-seg]').dataset.seg,p.dataset.pane);return}
   const s=ev.target.closest('[data-step]');if(s){const k=s.closest('[data-pager]').dataset.pager;pgAt[k]=(+pgAt[k]||0)+ +s.dataset.step;fitOne(k)}
 });
+$('lscope').addEventListener('click',ev=>{const b=ev.target.closest('[data-scope]');if(b){scope=b.dataset.scope;drawLage()}});
 const mainRO=new ResizeObserver(()=>fit());mainRO.observe($('main'));mainRO.observe($('bdlg'));
 
 let toastT=0;
