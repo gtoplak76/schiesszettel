@@ -150,6 +150,13 @@ td{padding:2px 6px}.eb{min-height:38px}.chip{width:30px;height:30px}
 .field.view{padding-top:6px;padding-bottom:10px}
 .tgw{flex:1!important;min-height:0;position:relative}
 #tg{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+#tg{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#lupe{position:absolute;top:0;width:min(150px,42%);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--grass);border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none}
+#lupe svg{display:block;width:100%;height:100%}
+#lupe b{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);min-width:38px;text-align:center;border-radius:8px;padding:3px 8px;font:700 22px/1 var(--cond);border:1px solid rgba(0,0,0,.3)}
+.tb .chip{width:34px;height:36px;min-height:0;padding:0}
+#edlg .keys{grid-template-columns:repeat(4,minmax(0,1fr))}
+#edlg p{margin:0 0 12px;color:var(--mute)}
 .ctl{display:grid;gap:8px}
 .acts .fin{background:var(--gold);color:#111;border-color:var(--gold)}
 .slot{height:48px}.keys,.acts{margin:0}.keys{gap:6px}.keys button{height:48px;padding:0}
@@ -197,7 +204,7 @@ h1{font-size:34px}.tot b{font-size:60px}#rmeta{font-size:16px}
 
 <main id="main">
 <section class="view field pad" data-view="shoot">
-  <div class="tgw"><svg id="tg" viewBox="-106 -106 212 212" role="img" aria-label="Zielscheibe zum Eintragen der Treffer"></svg></div>
+  <div class="tgw"><svg id="tg" viewBox="-106 -106 212 212" role="img" aria-label="Zielscheibe zum Eintragen der Treffer"></svg><div id="lupe" hidden><svg id="lsvg" aria-hidden="true"></svg><b id="lval"></b></div></div>
   <div class="ctl">
     <div class="slots" id="slots"></div>
     <div class="keys" id="keys"></div>
@@ -210,9 +217,9 @@ h1{font-size:34px}.tot b{font-size:60px}#rmeta{font-size:16px}
 
 <section class="view pad" data-view="ends" hidden>
   <div class="head"><h2>Passen</h2></div>
-  <div class="box" data-box="ends"><table id="tbl"><thead><tr><th>Passe</th><th>Pfeile</th><th class="n">Summe</th><th class="n">Gesamt</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="box" data-box="ends"><table id="tbl"><thead><tr><th>Passe</th><th>Pfeile</th><th class="n">Summe</th><th class="n">Gesamt</th></tr></thead><tbody id="tb" class="tb"></tbody></table></div>
   <div class="pager" data-pager="ends" hidden><button type="button" data-step="-1">Zurück</button><span></span><button type="button" data-step="1">Weiter</button></div>
-  <p id="msg">Zum Korrigieren auf die Passen-Nummer tippen.</p>
+  <p id="msg">Zum Ändern einfach auf eine Zahl tippen.</p>
 </section>
 
 <section class="view pad" data-view="stats" hidden>
@@ -300,6 +307,12 @@ h1{font-size:34px}.tot b{font-size:60px}#rmeta{font-size:16px}
     <div class="dact"><button type="button" id="bDel" class="del">Löschen</button><span style="flex:1"></span><button type="button" id="bCancel">Abbrechen</button><button type="submit" class="pri">Speichern</button></div>
   </form>
 </dialog>
+<dialog id="edlg">
+  <h2 id="etitle">Pfeil ändern</h2>
+  <p id="einfo"></p>
+  <div class="keys" id="ekeys"></div>
+  <div class="dact"><button type="button" id="eCancel">Abbrechen</button><button type="button" id="ePos" class="pri">Auf der Scheibe setzen</button></div>
+</dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -329,7 +342,7 @@ const num=(n,d)=>n.toFixed(d).replace('.',',');
 const colorOf=v=>v>=9?'#ffe552':v>=7?'#e5302b':v>=5?'#18a8df':v>=3?'#151515':'#fafafa';
 const lineOf=v=>(v===3||v===4)?'#e8e8e8':'#222';
 
-let rounds=[],bows=[],curId=null,R=null,st={e:0,sel:null},hist=[];
+let rounds=[],bows=[],curId=null,R=null,st={e:0,sel:null},hist=[],drag=null;
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 function newRound(o,blank){
@@ -399,19 +412,31 @@ function drawTarget(){
     const r=(11-v-.5)*w;
     s+=`<text x="${r.toFixed(2)}" y="2.6" text-anchor="middle" font-size="${Math.min(7,w*.55).toFixed(1)}" font-family="-apple-system,system-ui,sans-serif" font-weight="600" fill="${lineOf(v)}" opacity=".75">${v}</text>`;
   }
-  R.arrows.forEach((a,e)=>a.forEach(x=>{
-    if(typeof x.x!=='number')return;
+  R.arrows.forEach((a,e)=>a.forEach((x,i)=>{
+    if(typeof x.x!=='number'||(drag&&e===st.e&&i===st.sel))return;
     const on=e===st.e;
+    if(on&&i===st.sel)s+=`<circle cx="${(x.x*100).toFixed(1)}" cy="${(x.y*100).toFixed(1)}" r="7" fill="none" stroke="#fff" stroke-width="1.6"/>`;
     s+=`<circle cx="${(x.x*100).toFixed(1)}" cy="${(x.y*100).toFixed(1)}" r="${on?3.6:2.6}" fill="${on?'#ff2fd0':'#3b3b3b'}" fill-opacity="${on?1:.6}" stroke="#fff" stroke-width="${on?1.2:.6}"/>`;
   }));
+  if(drag&&drag.in)s+=`<g transform="translate(${drag.x.toFixed(2)} ${drag.y.toFixed(2)})"><path d="M-9 0H-2.5M2.5 0H9M0 -9V-2.5M0 2.5V9" stroke="#fff" stroke-width="2.2"/><path d="M-9 0H-2.5M2.5 0H9M0 -9V-2.5M0 2.5V9" stroke="#ff2fd0" stroke-width="1.1"/><circle r="1.3" fill="#ff2fd0" stroke="#fff" stroke-width=".4"/></g>`;
   $('tg').innerHTML=s;
+  drawLupe();
+}
+function drawLupe(){
+  const on=!!(drag&&drag.in);$('lupe').hidden=!on;if(!on)return;
+  $('lsvg').setAttribute('viewBox',`${(drag.x-20).toFixed(2)} ${(drag.y-20).toFixed(2)} 40 40`);
+  $('lsvg').innerHTML=$('tg').innerHTML;
+  const v=hitFrom(drag.x,drag.y);$('lval').textContent=v;$('lval').className='v'+v;
+  /* Lupe immer auf der Seite, wo der Finger nicht ist */
+  if(drag.x<-8)drag.side='R';else if(drag.x>8)drag.side='L';
+  $('lupe').style.left=drag.side==='L'?'0':'auto';$('lupe').style.right=drag.side==='L'?'auto':'0';
 }
 function drawKeys(){
   const min=FACES[R.face].min,ks=['X'];
   for(let v=10;v>=min;v--)ks.push(String(v));
   ks.push('M');
   $('keys').style.gridTemplateColumns=`repeat(${Math.ceil(ks.length/2)},minmax(0,1fr))`;
-  $('keys').innerHTML=ks.map(k=>`<button type="button" class="v${k}" data-k="${k}" aria-label="${k==='M'?'Fehlschuss':k==='X'?'X (Innenzehn)':k+' Ringe'}">${k}</button>`).join('');
+  $('ekeys').innerHTML=$('keys').innerHTML=ks.map(k=>`<button type="button" class="v${k}" data-k="${k}" aria-label="${k==='M'?'Fehlschuss':k==='X'?'X (Innenzehn)':k+' Ringe'}">${k}</button>`).join('');
 }
 function drawSlots(){
   const a=R.arrows[st.e];let s='';
@@ -438,8 +463,8 @@ function drawHead(){
   $('total').textContent=totalOf(R);
   $('maxs').textContent=`von ${R.ends*R.per*10} Ringen`;
 }
-function chips(a){
-  return [...a].sort((p,q)=>(q.v==='X')-(p.v==='X')||val(q.v)-val(p.v)).map(x=>`<span class="chip v${x.v}">${x.v}</span>`).join('');
+function chips(a,e){
+  return a.map((x,i)=>({v:x.v,i})).sort((p,q)=>(q.v==='X')-(p.v==='X')||val(q.v)-val(p.v)).map(x=>`<button type="button" class="chip v${x.v}" data-ce="${e}" data-ci="${x.i}" aria-label="Passe ${e+1}, Pfeil ${x.i+1}: ${x.v}, ändern">${x.v}</button>`).join('');
 }
 function drawTable(){
   let run=0,s='';
@@ -447,7 +472,7 @@ function drawTable(){
     const sm=endSum(a);run+=sm;
     if(!a.length&&i!==st.e)return;
     s+=`<tr class="${i===st.e?'cur':''}"><td><button type="button" class="eb" data-e="${i}" aria-label="Passe ${i+1} bearbeiten">${i+1}</button></td>
-      <td><div class="chips">${a.length?chips(a):'<span class="empty">läuft …</span>'}</div></td>
+      <td><div class="chips">${a.length?chips(a,i):'<span class="empty">läuft …</span>'}</div></td>
       <td class="n">${a.length?sm:''}</td><td class="n">${a.length?run:''}</td></tr>`;
   });
   $('tb').innerHTML=s;
@@ -593,23 +618,59 @@ function hitFrom(px,py){
   return v<min?'M':String(Math.min(10,v));
 }
 
-$('tg').addEventListener('click',ev=>{
+/* Finger auflegen, an die genaue Stelle schieben, loslassen = eintragen. Neben die Scheibe schieben = abbrechen. */
+function dragTo(ev){
   const svg=$('tg'),m=svg.getScreenCTM();if(!m)return;
   const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;
   const q=p.matrixTransform(m.inverse());
-  if(Math.abs(q.x)>106||Math.abs(q.y)>106)return;
-  press(hitFrom(q.x,q.y),q.x/100,q.y/100);
+  drag.x=q.x;drag.y=q.y;drag.in=Math.abs(q.x)<=106&&Math.abs(q.y)<=106;
+}
+$('tg').addEventListener('pointerdown',ev=>{
+  if(drag||ev.button)return;
+  if(st.sel===null&&isFull()){toast('Alle Passen sind voll. Zum Ändern erst einen Pfeil antippen.');return}
+  drag={id:ev.pointerId,x:0,y:0,in:false,side:'R'};dragTo(ev);
+  if(!drag.in){drag=null;return}
+  ev.preventDefault();try{$('tg').setPointerCapture(ev.pointerId)}catch(e){}
+  drawTarget();
 });
+$('tg').addEventListener('pointermove',ev=>{if(drag&&ev.pointerId===drag.id){dragTo(ev);drawTarget()}});
+$('tg').addEventListener('pointerup',ev=>{
+  if(!drag||ev.pointerId!==drag.id)return;
+  dragTo(ev);const d=drag;drag=null;
+  if(d.in)press(hitFrom(d.x,d.y),d.x/100,d.y/100);
+  else{drawTarget();toast('Abgebrochen')}
+});
+$('tg').addEventListener('pointercancel',ev=>{if(drag&&ev.pointerId===drag.id){drag=null;drawTarget()}});
 $('keys').addEventListener('click',ev=>{const b=ev.target.closest('[data-k]');if(b)press(b.dataset.k)});
 $('slots').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-i]');if(!b||b.disabled)return;
   const i=+b.dataset.i;st.sel=st.sel===i?null:i;
-  if(st.sel!==null)toast('Neuen Wert wählen');
-  drawSlots();
+  if(st.sel!==null)toast('Neuen Wert wählen oder auf der Scheibe setzen');
+  drawSlots();drawTarget();
 });
 $('undo').addEventListener('click',undo);
 $('nextE').addEventListener('click',()=>{if(isFull()){go('ends');pgAt.ends=0;fitOne('ends');return}st.e=firstOpen();st.sel=null;render()});
+let edit=null;
+$('ekeys').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-k]');if(!b||!edit)return;
+  const a=R.arrows[edit.e],old=a[edit.i];$('edlg').close();
+  if(old.v===b.dataset.k)return;
+  hist.push({e:edit.e,i:edit.i,prev:old});a[edit.i]={v:b.dataset.k};
+  changed();toast(`Geändert: ${old.v} → ${b.dataset.k}`);
+});
+$('eCancel').addEventListener('click',()=>$('edlg').close());
+$('ePos').addEventListener('click',()=>{
+  $('edlg').close();st.e=edit.e;st.sel=edit.i;render();go('shoot');toast('Finger auflegen und an die Stelle schieben');
+});
 $('tb').addEventListener('click',ev=>{
+  const c=ev.target.closest('[data-ce]');
+  if(c){
+    edit={e:+c.dataset.ce,i:+c.dataset.ci};const x=R.arrows[edit.e][edit.i];
+    $('etitle').textContent=`Passe ${edit.e+1}, Pfeil ${edit.i+1}`;
+    $('einfo').textContent=`Bisher: ${x.v}. Neuen Wert antippen:`;
+    try{$('edlg').showModal()}catch(e){$('edlg').setAttribute('open','')}
+    return;
+  }
   const b=ev.target.closest('[data-e]');if(!b)return;
   st.e=+b.dataset.e;st.sel=null;render();
   go('shoot');
