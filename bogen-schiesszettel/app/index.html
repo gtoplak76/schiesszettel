@@ -116,6 +116,77 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+
+/* ---------- feste Seiten statt Scrollen ---------- */
+[hidden],.off{display:none!important}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;display:flex;flex-direction:column}
+header{flex:none;padding-top:max(8px,env(safe-area-inset-top,0px))}
+header .in{width:100%;align-items:center;padding-bottom:8px}
+h1{font-size:26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h2{font-size:26px;margin:0}
+#rmeta{font-size:13px;line-height:1.3;margin-top:2px}
+.tot b{font-size:44px}.tot span{font-size:13px;white-space:nowrap}
+.sight{margin-top:4px;font-size:14px;line-height:1.35}
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;padding-top:12px;padding-bottom:10px}
+.view>*{width:100%;max-width:900px;margin-left:auto;margin-right:auto;flex:none}
+.view>.box{flex:1;min-height:0;overflow:hidden}
+.head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.box.long{overflow-y:auto}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pager button{min-width:96px}
+.pager button:disabled{opacity:.35}
+.pager span{font-size:14px;color:var(--mute)}
+.seg{display:flex;gap:4px;background:var(--card);border-radius:12px;padding:4px}
+.seg button{flex:1 1 0;min-height:40px;border:0;background:none;padding:0 4px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--grass);color:#fff}
+.row.even{flex-wrap:nowrap;margin:0}.row.even button{flex:1 1 auto;padding:0 8px;white-space:nowrap}
+#sync,#msg{margin:0}
+td{padding:2px 6px}.eb{min-height:38px}.chip{width:30px;height:30px}
+.figs{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.bows{margin:0}
+.bowh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.field.view{padding-top:6px;padding-bottom:10px}
+.tgw{flex:1!important;min-height:0;position:relative}
+#tg{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.ctl{display:grid;gap:8px}
+.acts .fin{background:var(--gold);color:#111;border-color:var(--gold)}
+.slot{height:48px}.keys,.acts{margin:0}.keys{gap:6px}.keys button{height:48px;padding:0}
+.acts{flex-wrap:nowrap}.acts button{flex:1 1 0;padding:0 6px}
+nav{flex:none;display:flex;background:var(--bg);border-top:1px solid var(--line);
+padding:4px max(4px,env(safe-area-inset-right,0px)) max(4px,env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px))}
+nav button{flex:1 1 0;min-height:54px;border:0;background:none;padding:4px 0;display:grid;justify-items:center;align-content:center;gap:2px;font-size:12px;line-height:1.2;color:var(--mute)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{background:var(--grass);color:#fff}
+#toast{bottom:calc(76px + env(safe-area-inset-bottom,0px));width:max-content;max-width:90vw}
+dialog{padding:16px;max-height:calc(100dvh - 24px)}
+dialog h2{margin-bottom:10px}
+.frm{gap:10px}
+.pres{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px}
+#bdlg[open]{display:flex;height:min(600px,calc(100dvh - 24px))}
+#bfrm{flex:1;display:flex;flex-direction:column;min-height:0;gap:10px}
+#bfrm>*{flex:none;margin:0}
+#bfrm>.pane{flex:1;min-height:0;align-content:start;overflow-y:auto}
+#bfrm>#pVis{display:flex;flex-direction:column;overflow:hidden}
+#pVis .box{flex:1;min-height:0;overflow:hidden}
+#pNot{grid-template-rows:1fr;align-content:stretch!important}
+#pNot label{grid-template-rows:auto 1fr}#bNotes{resize:none}
+.mk,.mkh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.5fr) 40px;gap:6px;padding:0;border:0;margin-bottom:6px}
+.mkh{font-size:13px;color:var(--mute);margin:0}
+.frm .mk input,.frm .mk select{padding:0 6px;width:100%}
+@media(orientation:landscape){
+.field.view{flex-direction:row;align-items:center;gap:24px}
+.field.view>*{margin:0;max-width:none}.tgw{align-self:stretch}.ctl{flex:0 1 46%!important}
+}
+@media(orientation:landscape) and (max-height:480px){
+.tot b{font-size:30px}#rmeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav button{min-height:44px}nav svg{display:none}.figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 20px}.fig b{font-size:30px}.view{gap:6px;padding-top:6px}
+}
+@media(min-width:700px) and (min-height:700px){
+.keys button,.slot{height:62px}.figs{gap:30px}nav button{font-size:14px;min-height:62px}
+h1{font-size:34px}.tot b{font-size:60px}#rmeta{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -124,12 +195,10 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div class="tot"><b id="total">0</b><span id="maxs">Ringe</span></div>
 </div></header>
 
-<section class="field pad"><div class="in">
-  <div>
-    <p class="hint">Tippe auf die Auflage, wo der Pfeil steckt – oder nutze die Ringtasten.</p>
-    <svg id="tg" viewBox="-106 -106 212 212" role="img" aria-label="Zielscheibe zum Eintragen der Treffer"></svg>
-  </div>
-  <div>
+<main id="main">
+<section class="view field pad" data-view="shoot">
+  <div class="tgw"><svg id="tg" viewBox="-106 -106 212 212" role="img" aria-label="Zielscheibe zum Eintragen der Treffer"></svg></div>
+  <div class="ctl">
     <div class="slots" id="slots"></div>
     <div class="keys" id="keys"></div>
     <div class="acts">
@@ -137,45 +206,51 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <button id="nextE" type="button">Nächste Passe</button>
     </div>
   </div>
-</div></section>
+</section>
 
-<section class="band pad"><div class="in">
-  <h2>Passen</h2>
-  <div class="scroll"><table id="tbl"><thead><tr><th>Passe</th><th>Pfeile</th><th class="n">Summe</th><th class="n">Gesamt</th></tr></thead><tbody id="tb"></tbody></table></div>
-  <p id="msg">Tippe auf eine Passen-Nummer, um sie zu korrigieren. Dann ein Feld oben antippen und den richtigen Wert wählen.</p>
-</div></section>
+<section class="view pad" data-view="ends" hidden>
+  <div class="head"><h2>Passen</h2></div>
+  <div class="box" data-box="ends"><table id="tbl"><thead><tr><th>Passe</th><th>Pfeile</th><th class="n">Summe</th><th class="n">Gesamt</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="pager" data-pager="ends" hidden><button type="button" data-step="-1">Zurück</button><span></span><button type="button" data-step="1">Weiter</button></div>
+  <p id="msg">Zum Korrigieren auf die Passen-Nummer tippen.</p>
+</section>
 
-<section class="band pad"><div class="in">
-  <h2>Auswertung</h2>
-  <div class="figs" id="figs"></div>
-  <div class="cols">
-    <div><h3>Ringe pro Passe</h3><div id="ebars"></div></div>
-    <div><h3>Trefferverteilung</h3><div id="dbars"></div></div>
-  </div>
-</div></section>
+<section class="view pad" data-view="stats" hidden>
+  <div class="head"><h2>Auswertung</h2></div>
+  <div class="seg" data-seg="stats"><button type="button" data-pane="sSum" aria-pressed="true">Übersicht</button><button type="button" data-pane="sEnds" aria-pressed="false">Pro Passe</button><button type="button" data-pane="sHits" aria-pressed="false">Treffer</button></div>
+  <div class="box" id="sSum"><div class="figs" id="figs"></div></div>
+  <div class="box" id="sEnds" data-box="ebars" hidden><div id="ebars"></div></div>
+  <div class="box" id="sHits" data-box="dbars" hidden><div id="dbars"></div></div>
+  <div class="pager" data-pager="ebars" hidden><button type="button" data-step="-1">Zurück</button><span></span><button type="button" data-step="1">Weiter</button></div><div class="pager" data-pager="dbars" hidden><button type="button" data-step="-1">Zurück</button><span></span><button type="button" data-step="1">Weiter</button></div>
+</section>
 
-<section class="band pad"><div class="in">
-  <h2>Meine Bögen</h2>
-  <div class="bows" id="bows"></div>
-  <div class="row"><button id="addBow" class="pri" type="button">Bogen hinzufügen</button></div>
-</div></section>
+<section class="view pad" data-view="bows" hidden>
+  <div class="head"><h2>Meine Bögen</h2><button id="addBow" class="pri" type="button">Bogen hinzufügen</button></div>
+  <div class="box" data-box="bows"><div class="bows" id="bows"></div></div>
+  <div class="pager" data-pager="bows" hidden><button type="button" data-step="-1">Zurück</button><span></span><button type="button" data-step="1">Weiter</button></div>
+</section>
 
-<footer class="band pad"><div class="in">
-  <h2>Meine Runden</h2>
-  <div class="row">
+<section class="view pad" data-view="rounds" hidden>
+  <div class="head"><h2>Meine Runden</h2></div>
+  <div class="seg" data-seg="rounds"><button type="button" data-pane="rList" aria-pressed="true">Runden</button><button type="button" data-pane="rBak" aria-pressed="false">Sicherung</button></div>
+  <div class="box" id="rList" data-box="list"><ul id="list"></ul></div>
+  <div class="pager" data-pager="list" hidden><button type="button" data-step="-1">Zurück</button><span></span><button type="button" data-step="1">Weiter</button></div>
+  <div class="row even" id="rActs">
     <button id="new" class="pri" type="button">Neue Runde</button>
-    <button id="edit" type="button">Runde bearbeiten</button>
-    <button id="copy" type="button">Ergebnis kopieren</button>
+    <button id="edit" type="button">Bearbeiten</button>
+    <button id="copy" type="button">Kopieren</button>
   </div>
-  <ul id="list"></ul>
-  <h3 style="margin-top:24px">Sicherung</h3>
-  <div class="row">
-    <button id="bak" type="button">Sicherung speichern</button>
-    <button id="res" type="button">Sicherung laden</button>
-    <input id="resF" type="file" accept=".json,application/json" hidden>
+  <div class="box" id="rBak" hidden>
+    <div class="row">
+      <button id="bak" type="button">Sicherung speichern</button>
+      <button id="res" type="button">Sicherung laden</button>
+      <input id="resF" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p id="sync">Alle Runden und Bögen sind nur auf diesem Gerät gespeichert. Speichere ab und zu eine Sicherung in „Dateien“ oder iCloud.</p>
   </div>
-  <p id="sync">Alle Runden und Bögen sind nur auf diesem iPhone gespeichert. Speichere ab und zu eine Sicherung in „Dateien“ oder iCloud.</p>
-</div></footer>
+</section>
+</main>
+<nav aria-label="Seiten"><button type="button" data-go="shoot" aria-current=page><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Schießen</button><button type="button" data-go="ends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Passen</button><button type="button" data-go="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>Auswertung</button><button type="button" data-go="bows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c10 3 10 15 0 18M7 3v18M3 12h18M18 9l3 3-3 3"/></svg>Bögen</button><button type="button" data-go="rounds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/></svg>Runden</button></nav>
 
 <dialog id="dlg">
   <form id="frm" method="dialog">
@@ -185,8 +260,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <label class="w">Name<input id="fName" type="text" maxlength="60" autocomplete="off"></label>
       <label>Datum<input id="fDate" type="date"></label>
       <label>Entfernung (m)<input id="fDist" type="number" inputmode="numeric" min="1" max="150"></label>
-      <label class="w">Bogen<select id="fBow"></select></label>
-      <label class="w">Auflage<select id="fFace"></select></label>
+      <label>Bogen<select id="fBow"></select></label>
+      <label id="lFace">Auflage<select id="fFace"></select></label>
       <label>Pfeile pro Passe<select id="fPer"><option>3</option><option>6</option></select></label>
       <label>Anzahl Passen<input id="fEnds" type="number" inputmode="numeric" min="1" max="60"></label>
     </div>
@@ -196,7 +271,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <dialog id="bdlg">
   <form id="bfrm" method="dialog">
     <h2 id="btitle">Bogen hinzufügen</h2>
-    <div class="frm">
+    <div class="seg" data-seg="bow"><button type="button" data-pane="pBow" aria-pressed="true">Bogen</button><button type="button" data-pane="pArr" aria-pressed="false">Pfeile</button><button type="button" data-pane="pVis" aria-pressed="false">Visier</button><button type="button" data-pane="pNot" aria-pressed="false">Notizen</button></div>
+    <div class="frm pane" id="pBow">
       <label class="w">Name<input id="bName" type="text" maxlength="60" autocomplete="off" placeholder="z. B. Mein Recurve"></label>
       <label>Bogenart<select id="bType"><option>Recurve</option><option>Compound</option><option>Blankbogen</option><option>Langbogen</option><option>Jagdbogen</option><option>Reiterbogen</option><option>Sonstiger</option></select></label>
       <label>Zuggewicht (lbs)<input id="bLbs" type="text" inputmode="decimal" autocomplete="off"></label>
@@ -204,19 +280,23 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <label>Standhöhe<input id="bBrace" type="text" autocomplete="off" placeholder="z. B. 22 cm"></label>
       <label>Tiller oben / unten<input id="bTiller" type="text" autocomplete="off" placeholder="z. B. 18 / 15 mm"></label>
       <label>Nockpunkt<input id="bNock" type="text" autocomplete="off" placeholder="z. B. 10 mm über 90°"></label>
-      <label class="w">Mittelteil / Wurfarme<input id="bParts" type="text" autocomplete="off"></label>
-      <label class="w">Sehne<input id="bString" type="text" autocomplete="off" placeholder="Material, Stränge, Länge"></label>
-      <h3>Pfeile</h3>
+      <label>Mittelteil / Wurfarme<input id="bParts" type="text" autocomplete="off"></label>
+      <label>Sehne<input id="bString" type="text" autocomplete="off" placeholder="Material, Stränge, Länge"></label>
+      </div>
+    <div class="frm pane" id="pArr" hidden>
       <label class="w">Modell<input id="aModel" type="text" autocomplete="off"></label>
       <label>Spine<input id="aSpine" type="text" autocomplete="off"></label>
       <label>Länge (Zoll)<input id="aLen" type="text" inputmode="decimal" autocomplete="off"></label>
       <label>Spitzengewicht (grain)<input id="aTip" type="text" inputmode="decimal" autocomplete="off"></label>
       <label>Anzahl<input id="aCount" type="text" inputmode="numeric" autocomplete="off"></label>
-      <h3>Visiereinstellungen</h3>
-      <div class="w" id="bMarks" style="display:grid;gap:8px"></div>
-      <div class="w"><button type="button" id="addMark">+ Entfernung hinzufügen</button></div>
-      <label class="w">Notizen<textarea id="bNotes" maxlength="2000"></textarea></label>
+      </div>
+    <div class="frm pane" id="pVis" hidden>
+      <div class="mkh"><span>Meter</span><span>Höhe</span><span>Seite</span><span>Richtung</span><span></span></div>
+      <div class="box" data-box="marks"><div id="bMarks"></div></div>
+      <div class="pager" data-pager="marks" hidden><button type="button" data-step="-1">Zurück</button><span></span><button type="button" data-step="1">Weiter</button></div>
+      <button type="button" id="addMark">+ Entfernung hinzufügen</button>
     </div>
+    <div class="frm pane" id="pNot" hidden><label class="w">Notizen<textarea id="bNotes" maxlength="2000"></textarea></label></div>
     <div class="dact"><button type="button" id="bDel" class="del">Löschen</button><span style="flex:1"></span><button type="button" id="bCancel">Abbrechen</button><button type="submit" class="pri">Speichern</button></div>
   </form>
 </dialog>
@@ -295,6 +375,7 @@ function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify({rounds,bows,cur:curId}))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}}
 
 const firstOpen=()=>{const i=R.arrows.findIndex(a=>a.length<R.per);return i<0?R.ends-1:i};
+const isFull=()=>R.arrows.every(a=>a.length>=R.per);
 const endSum=a=>a.reduce((s,x)=>s+val(x.v),0);
 const all=()=>R.arrows.flat();
 const totalOf=r=>r.arrows.flat().reduce((s,x)=>s+val(x.v),0);
@@ -329,7 +410,7 @@ function drawKeys(){
   const min=FACES[R.face].min,ks=['X'];
   for(let v=10;v>=min;v--)ks.push(String(v));
   ks.push('M');
-  $('keys').style.gridTemplateColumns=`repeat(${ks.length>8?4:Math.min(ks.length,4)},minmax(0,1fr))`;
+  $('keys').style.gridTemplateColumns=`repeat(${Math.ceil(ks.length/2)},minmax(0,1fr))`;
   $('keys').innerHTML=ks.map(k=>`<button type="button" class="v${k}" data-k="${k}" aria-label="${k==='M'?'Fehlschuss':k==='X'?'X (Innenzehn)':k+' Ringe'}">${k}</button>`).join('');
 }
 function drawSlots(){
@@ -342,7 +423,10 @@ function drawSlots(){
   s+=`<div class="esum"><div>${endSum(a)}<small>Passe ${st.e+1}</small></div></div>`;
   $('slots').innerHTML=s;
   $('undo').disabled=!hist.length;
-  $('nextE').disabled=firstOpen()===st.e;
+  const full=isFull();
+  $('nextE').textContent=full?'Tabelle öffnen':'Nächste Passe';
+  $('nextE').classList.toggle('fin',full);
+  $('nextE').disabled=!full&&firstOpen()===st.e;
 }
 function drawHead(){
   $('rname').textContent=R.name;
@@ -408,14 +492,72 @@ function drawBows(){
       ['Notizen',b.notes]
     ].filter(x=>x[1]);
     const ms=(b.marks||[]).filter(markOk).sort((p,q)=>p.d-q.d);
-    return `<article class="bow"><h3>${esc(b.name)}</h3><p>${esc(b.type)}</p>
+    const head=x=>`<div class="bowh"><div><h3>${esc(b.name)}</h3><p>${x}</p></div><button type="button" data-bow="${esc(b.id)}">Bearbeiten</button></div>`;
+    const dl=q=>q.length?`<dl>${q.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`:'';
+    const two=x=>x[0]==='Pfeile'||x[0]==='Notizen',r2=rows.filter(two);
+    return `<article class="bow">${head(esc(b.type))}
       <div class="st"><div><b>${rs.length}</b><span>Runden</span></div><div><b>${A.length?num(t/A.length,2):'–'}</b><span>Ø pro Pfeil</span></div><div><b>${A.length}</b><span>Pfeile</span></div></div>
-      ${rows.length?`<dl>${rows.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`:''}
-      ${ms.length?`<div><p style="margin-bottom:4px">Visier</p><div class="marks">${ms.map(m=>`<span>${esc(m.d)} m: <b>${esc(markText(m))}</b></span>`).join('')}</div></div>`:''}
-      <button type="button" data-bow="${esc(b.id)}">Bearbeiten</button></article>`;
+      ${dl(rows.filter(x=>!two(x)))}</article>`
+      +(ms.length||r2.length?`<article class="bow">${head('Visier und Pfeile')}
+      ${ms.length?`<div class="marks">${ms.map(m=>`<span>${esc(m.d)} m: <b>${esc(markText(m))}</b></span>`).join('')}</div>`:''}
+      ${dl(r2)}</article>`:'');
   }).join('');
 }
-function render(){drawHead();drawTarget();drawKeys();drawSlots();drawTable();drawStats();drawBows();drawList()}
+function render(){drawHead();drawTarget();drawKeys();drawSlots();drawTable();drawStats();drawBows();drawList();fit()}
+
+/* ---------- Seiten ---------- */
+/* Was nicht auf den Bildschirm passt, wird auf mehrere Seiten verteilt (Zurück / Weiter). */
+const PG={ends:'#tb>tr',ebars:'#ebars>.bar',dbars:'#dbars>.bar',bows:'#bows>.bow',list:'#list>li',marks:'#bMarks>.mk'};
+const pgAt={},pgN={};
+function fit(){for(const k in PG)fitOne(k)}
+function fitOne(k){
+  const box=document.querySelector(`[data-box="${k}"]`),pager=document.querySelector(`[data-pager="${k}"]`);
+  const items=[...document.querySelectorAll(PG[k])];
+  items.forEach(x=>x.classList.remove('off'));box.classList.remove('long');
+  pager.hidden=true;
+  if(!box.getClientRects().length||!items.length)return;
+  box.scrollTop=0;
+  const split=()=>{
+    const room=box.getBoundingClientRect().bottom-items[0].getBoundingClientRect().top+1;
+    const pages=[[]];let top=null,long=false;
+    for(const x of items){
+      const r=x.getBoundingClientRect();
+      if(top===null)top=r.top;
+      if(r.bottom-top>room&&pages[pages.length-1].length){pages.push([]);top=r.top}
+      if(r.bottom-top>room)long=true;
+      pages[pages.length-1].push(x);
+    }
+    return {pages,long};
+  };
+  let s=split();
+  if(s.pages.length>1){pager.hidden=false;s=split()}
+  const n=s.pages.length;pgN[k]=n;
+  if(pgAt[k]==='cur')pgAt[k]=Math.max(0,s.pages.findIndex(p=>p.some(x=>x.matches('.cur,.now'))));
+  const at=pgAt[k]=Math.max(0,Math.min(pgAt[k]||0,n-1));
+  s.pages.forEach((p,i)=>p.forEach(x=>x.classList.toggle('off',i!==at)));
+  box.classList.toggle('long',s.long);
+  pager.querySelector('span').textContent=`Seite ${at+1} von ${n}`;
+  const b=pager.querySelectorAll('button');b[0].disabled=at===0;b[1].disabled=at===n-1;
+}
+function go(v){
+  document.querySelectorAll('[data-view]').forEach(x=>{x.hidden=x.dataset.view!==v});
+  document.querySelectorAll('[data-go]').forEach(b=>{if(b.dataset.go===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  $('sight').classList.toggle('off',v!=='shoot');
+  if(v==='ends')pgAt.ends='cur';
+  if(v==='rounds')pgAt.list='cur';
+  fit();
+}
+function pane(name,id){
+  document.querySelectorAll(`[data-seg="${name}"] button`).forEach(b=>{const on=b.dataset.pane===id;b.setAttribute('aria-pressed',on);$(b.dataset.pane).hidden=!on});
+  if(name==='rounds')$('rActs').hidden=id!=='rList';
+  fit();
+}
+document.addEventListener('click',ev=>{
+  const g=ev.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+  const p=ev.target.closest('[data-pane]');if(p){pane(p.closest('[data-seg]').dataset.seg,p.dataset.pane);return}
+  const s=ev.target.closest('[data-step]');if(s){const k=s.closest('[data-pager]').dataset.pager;pgAt[k]=(+pgAt[k]||0)+ +s.dataset.step;fitOne(k)}
+});
+const mainRO=new ResizeObserver(()=>fit());mainRO.observe($('main'));mainRO.observe($('bdlg'));
 
 let toastT=0;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),1800)}
@@ -434,7 +576,7 @@ function press(v,x,y){
   }else{
     if(a.length>=R.per){e=firstOpen();a=R.arrows[e];if(a.length>=R.per){toast('Alle Passen sind voll.');return}}
     hist.push({e,i:a.length,prev:null});a.push(ar);st.e=e;
-    if(a.length===R.per&&firstOpen()===e&&e===R.ends-1)toast('Runde fertig: '+totalOf(R)+' Ringe');
+    if(isFull())toast('Runde fertig: '+totalOf(R)+' Ringe');
   }
   changed();
 }
@@ -455,6 +597,7 @@ $('tg').addEventListener('click',ev=>{
   const svg=$('tg'),m=svg.getScreenCTM();if(!m)return;
   const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;
   const q=p.matrixTransform(m.inverse());
+  if(Math.abs(q.x)>106||Math.abs(q.y)>106)return;
   press(hitFrom(q.x,q.y),q.x/100,q.y/100);
 });
 $('keys').addEventListener('click',ev=>{const b=ev.target.closest('[data-k]');if(b)press(b.dataset.k)});
@@ -465,21 +608,21 @@ $('slots').addEventListener('click',ev=>{
   drawSlots();
 });
 $('undo').addEventListener('click',undo);
-$('nextE').addEventListener('click',()=>{st.e=firstOpen();st.sel=null;render()});
+$('nextE').addEventListener('click',()=>{if(isFull()){go('ends');pgAt.ends=0;fitOne('ends');return}st.e=firstOpen();st.sel=null;render()});
 $('tb').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-e]');if(!b)return;
   st.e=+b.dataset.e;st.sel=null;render();
-  $('tg').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  go('shoot');
 });
 
 /* ---------- rounds ---------- */
 let armed=null,armT=0;
 $('list').addEventListener('click',ev=>{
   const o=ev.target.closest('[data-id]');
-  if(o){select(o.dataset.id);lsSave();render();window.scrollTo({top:0});return}
+  if(o){select(o.dataset.id);lsSave();render();go('shoot');return}
   const d=ev.target.closest('[data-del]');if(!d)return;
   const id=d.dataset.del;
-  if(armed!==id){armed=id;document.querySelectorAll('.del').forEach(b=>{b.classList.remove('arm');b.textContent='Löschen'});d.classList.add('arm');d.textContent='Wirklich?';clearTimeout(armT);armT=setTimeout(()=>{armed=null;drawList()},3000);return}
+  if(armed!==id){armed=id;document.querySelectorAll('.del').forEach(b=>{b.classList.remove('arm');b.textContent='Löschen'});d.classList.add('arm');d.textContent='Wirklich?';clearTimeout(armT);armT=setTimeout(()=>{armed=null;drawList();fitOne('list')},3000);return}
   armed=null;
   rounds=rounds.filter(r=>r.id!==id);
   if(!rounds.length)rounds.push(newRound(PRESETS[0],true));
@@ -499,7 +642,7 @@ function fill(o,keepDate){
 function openDlg(m){
   mode=m;
   $('fBow').innerHTML='<option value="">– kein Bogen –</option>'+bows.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
-  $('fBow').closest('label').hidden=!bows.length;
+  $('fBow').closest('label').hidden=!bows.length;$('lFace').classList.toggle('w',!bows.length);
   if(m==='new'){$('fBow').value=bows.some(b=>b.id===R.bow)?R.bow:(bows.length===1?bows[0].id:'')}
   $('dtitle').textContent=m==='new'?'Neue Runde':'Runde bearbeiten';
   $('dOk').textContent=m==='new'?'Starten':'Speichern';
@@ -525,7 +668,7 @@ $('frm').addEventListener('submit',ev=>{
     if(nm>oldMin)R.arrows.forEach(a=>a.forEach(x=>{if(x.v!=='X'&&x.v!=='M'&&+x.v<nm)x.v='M'}));
     hist=[];st={e:firstOpen(),sel:null};
   }
-  $('dlg').close();changed();window.scrollTo({top:0});
+  $('dlg').close();changed();go('shoot');
 });
 
 $('copy').addEventListener('click',async()=>{
@@ -544,8 +687,7 @@ const BF={name:'bName',type:'bType',lbs:'bLbs',draw:'bDraw',brace:'bBrace',tille
 let editBow=null,bArm=false;
 function markRow(m){
   const d=document.createElement('div');d.className='mk';
-  d.innerHTML=`<label>Entfernung (m)<input type="number" inputmode="numeric" min="1" max="150" class="mD"></label><label>Höhe<input type="text" inputmode="decimal" autocomplete="off" class="mV" placeholder="z. B. 5,4"></label><button type="button" class="mX" aria-label="Visiereinstellung entfernen">×</button>
-    <label>Seite<input type="text" inputmode="decimal" autocomplete="off" class="mS" placeholder="z. B. 2"></label><label>Richtung<select class="mR"><option value="">–</option><option value="L">links</option><option value="R">rechts</option></select></label>`;
+  d.innerHTML=`<input type="number" inputmode="numeric" min="1" max="150" class="mD" aria-label="Entfernung in Metern"><input type="text" inputmode="decimal" autocomplete="off" class="mV" aria-label="Höhe"><input type="text" inputmode="decimal" autocomplete="off" class="mS" aria-label="Seite"><select class="mR" aria-label="Richtung"><option value="">–</option><option value="L">links</option><option value="R">rechts</option></select><button type="button" class="mX" aria-label="Visiereinstellung entfernen">×</button>`;
   d.querySelector('.mD').value=m&&m.d?m.d:'';d.querySelector('.mV').value=m?m.v||'':'';
   d.querySelector('.mS').value=m?m.s||'':'';d.querySelector('.mR').value=m&&SD[m.sd]?m.sd:'';
   $('bMarks').appendChild(d);return d;
@@ -560,11 +702,12 @@ function openBow(id){
   (ms.length?ms:[{d:18,v:''}]).forEach(markRow);
   $('bDel').hidden=!editBow;$('bDel').textContent='Löschen';$('bDel').classList.remove('arm');
   try{$('bdlg').showModal()}catch(e){$('bdlg').setAttribute('open','')}
+  pgAt.marks=0;pane('bow','pBow');
 }
 $('addBow').addEventListener('click',()=>openBow(null));
 $('bows').addEventListener('click',ev=>{const b=ev.target.closest('[data-bow]');if(b)openBow(b.dataset.bow)});
-$('addMark').addEventListener('click',()=>markRow(null).querySelector('.mD').focus());
-$('bMarks').addEventListener('click',ev=>{const x=ev.target.closest('.mX');if(x)x.closest('.mk').remove()});
+$('addMark').addEventListener('click',()=>{const r=markRow(null);pgAt.marks=1e6;fitOne('marks');r.querySelector('.mD').focus()});
+$('bMarks').addEventListener('click',ev=>{const x=ev.target.closest('.mX');if(x){x.closest('.mk').remove();fitOne('marks')}});
 $('bCancel').addEventListener('click',()=>$('bdlg').close());
 $('bDel').addEventListener('click',()=>{
   if(!editBow)return;
@@ -576,11 +719,11 @@ $('bDel').addEventListener('click',()=>{
 $('bfrm').addEventListener('submit',ev=>{
   ev.preventDefault();
   const o={};for(const k in BF)o[k]=$(BF[k]).value.trim();
-  if(!o.name){$('bName').focus();toast('Bitte einen Namen eingeben');return}
+  if(!o.name){pane('bow','pBow');$('bName').focus();toast('Bitte einen Namen eingeben');return}
   o.marks=[...$('bMarks').querySelectorAll('.mk')].map(r=>({d:+r.querySelector('.mD').value||0,v:r.querySelector('.mV').value.trim(),s:r.querySelector('.mS').value.trim(),sd:r.querySelector('.mR').value})).filter(markOk).sort((p,q)=>p.d-q.d);
   o.updated=Date.now();
   if(editBow)Object.assign(editBow,o);
-  else{const b={id:uid('b'),...o};bows.push(b);if(!R.bow&&bows.length===1){R.bow=b.id;R.updated=Date.now()}}
+  else{const b={id:uid('b'),...o};bows.push(b);pgAt.bows=1e6;if(!R.bow&&bows.length===1){R.bow=b.id;R.updated=Date.now()}}
   $('bdlg').close();lsSave();render();toast(editBow?'Bogen gespeichert':'Bogen angelegt');
 });
 
